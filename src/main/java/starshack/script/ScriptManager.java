@@ -17,7 +17,6 @@ import javax.tools.ToolProvider;
 import java.awt.*;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
-import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
@@ -213,7 +212,7 @@ public class ScriptManager {
         final String contents;
         try {
             sourceBytes = Files.readAllBytes(file.toPath());
-            contents = new String(sourceBytes, Charset.defaultCharset());
+            contents = new String(sourceBytes, StandardCharsets.UTF_8);
         } catch (Exception ex) {
             ex.printStackTrace();
             return false;
@@ -277,7 +276,7 @@ public class ScriptManager {
                     loadScripts();
                     return;
                 }
-                final String approvedContents = new String(approvedBytes, Charset.defaultCharset());
+                final String approvedContents = new String(approvedBytes, StandardCharsets.UTF_8);
 
                 try {
                     File trustDirectory = new File(directory, TRUST_DIRECTORY);
