@@ -6,6 +6,9 @@ import org.java_websocket.handshake.ServerHandshake;
 
 import java.net.URI;
 import java.util.Map;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -15,6 +18,12 @@ public class WebSocket {
     private static final long SEND_WINDOW_MS = 10000L;
     private static final int MAX_SENDS_PER_WINDOW = 20;
     private static final AtomicInteger ACTIVE_CONNECTIONS = new AtomicInteger();
+    private static final ScheduledExecutorService CONNECT_TIMEOUT_EXECUTOR =
+            Executors.newSingleThreadScheduledExecutor(runnable -> {
+                Thread thread = new Thread(runnable, "StarShack-WebSocketTimeout");
+                thread.setDaemon(true);
+                return thread;
+            });
 
     private final WebSocketClient client;
     private volatile boolean slotReserved;
@@ -132,6 +141,15 @@ public class WebSocket {
         }
         try {
             client.connect();
+            CONNECT_TIMEOUT_EXECUTOR.schedule(new Runnable() {
+                @Override
+                public void run() {
+                    if (!client.isOpen()) {
+                        client.close();
+                        releaseSlot();
+                    }
+                }
+            }, 15, TimeUnit.SECONDS);
             return !client.isClosed();
         } catch (RuntimeException ex) {
             releaseSlot();
@@ -140,7 +158,7 @@ public class WebSocket {
     }
 
     public synchronized void send(String message) {
-        if (message == null || message.length() > MAX_MESSAGE_CHARS) {
+        if (message == null || message.getBytes(StandardCharsets.UTF_8).length > MAX_MESSAGE_CHARS) {
             throw new IllegalArgumentException("WebSocket message must be at most 64 KB.");
         }
         long now = System.currentTimeMillis();
