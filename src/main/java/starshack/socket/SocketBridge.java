@@ -6,6 +6,13 @@ import starshack.module.Module;
 import starshack.module.setting.impl.SliderSetting;
 
 import java.io.IOException;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.PosixFilePermission;
+import java.security.SecureRandom;
+import java.util.EnumSet;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.net.InetAddress;
@@ -13,6 +20,7 @@ import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -37,6 +45,40 @@ public class SocketBridge {
     private static final Object LIFECYCLE_LOCK = new Object();
     private static volatile Thread acceptorThread;
     private static int port = 25575;
+    private static final int MAX_CLIENTS = 4;
+    private static volatile String authToken;
+    private static volatile File authTokenFile;
+
+    /** Token is shared with the separately-running GUI through a per-user local file. */
+    private static String createAuthToken() throws IOException {
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder token = new StringBuilder(bytes.length * 2);
+        for (byte value : bytes) token.append(String.format(Locale.ROOT, "%02x", value & 0xff));
+
+        File directory = new File(Minecraft.getMinecraft().mcDataDir, "starshack");
+        if (!directory.isDirectory() && !directory.mkdirs()) {
+            throw new IOException("Unable to create token directory: " + directory);
+        }
+        File file = new File(directory, "socket.token");
+        Files.write(file.toPath(), (token.toString() + "\\n").getBytes(StandardCharsets.UTF_8),
+                StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+        try {
+            Files.setPosixFilePermissions(file.toPath(), EnumSet.of(
+                    PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE));
+        } catch (UnsupportedOperationException ignored) {
+            // Windows does not expose POSIX permissions through this API.
+        }
+        authTokenFile = file;
+        return token.toString();
+    }
+
+    static boolean authenticate(String supplied) {
+        String expected = authToken;
+        if (expected == null || supplied == null) return false;
+        return java.security.MessageDigest.isEqual(
+                expected.getBytes(StandardCharsets.UTF_8), supplied.getBytes(StandardCharsets.UTF_8));
+    }
 
     public static int getPort() {
         return port;
@@ -56,8 +98,16 @@ public class SocketBridge {
                 System.err.println("[SocketBridge] failed to bind 127.0.0.1:" + port + ": " + e.getMessage());
                 return;
             }
+            try {
+                authToken = createAuthToken();
+            } catch (IOException e) {
+                try { bound.close(); } catch (IOException ignored) { }
+                System.err.println("[SocketBridge] failed to create local auth token: " + e.getMessage());
+                return;
+            }
             serverSocket = bound;
             running = true;
+            System.out.println("[SocketBridge] GUI token written to " + authTokenFile.getAbsolutePath());
 
             Thread acceptor = new Thread(() -> {
                 try {
@@ -70,11 +120,14 @@ public class SocketBridge {
                             break; // stop() 关闭了 serverSocket
                         }
                         client.setTcpNoDelay(true);
+                        if (CLIENTS.size() >= MAX_CLIENTS) {
+                            try { client.close(); } catch (IOException ignored) { }
+                            continue;
+                        }
                         ClientHandler handler = new ClientHandler(client);
                         CLIENTS.add(handler);
                         new Thread(handler, "SocketBridge-Client").start();
                         System.out.println("[SocketBridge] GUI connected: " + client.getInetAddress());
-                        handler.sendFullState();
                     }
                 } catch (IOException e) {
                     if (running) System.err.println("[SocketBridge] acceptor error: " + e.getMessage());
@@ -102,6 +155,11 @@ public class SocketBridge {
             } catch (IOException ignored) {
             }
             serverSocket = null;
+            authToken = null;
+            if (authTokenFile != null) {
+                try { Files.deleteIfExists(authTokenFile.toPath()); } catch (IOException ignored) { }
+                authTokenFile = null;
+            }
         }
         for (ClientHandler c : new ArrayList<>(CLIENTS)) {
             c.close();
@@ -182,6 +240,10 @@ public class SocketBridge {
                     return;
                 }
                 final String name = parts[1];
+                if (!parts[2].equalsIgnoreCase("true") && !parts[2].equalsIgnoreCase("false")) {
+                    sender.send("ERROR expected true or false");
+                    return;
+                }
                 final boolean on = Boolean.parseBoolean(parts[2]);
                 runOnGameThread(() -> {
                     setModuleState(name, on);
