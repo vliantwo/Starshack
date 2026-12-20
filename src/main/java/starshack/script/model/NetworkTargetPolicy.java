@@ -10,11 +10,11 @@ import java.net.URI;
  * This is a best-effort DNS check; Java's URL/WebSocket clients resolve again
  * when connecting, so it is not a complete defence against DNS rebinding.
  */
-final class NetworkTargetPolicy {
+public final class NetworkTargetPolicy {
     private NetworkTargetPolicy() {
     }
 
-    static URI validate(String value, String requiredScheme) {
+    public static URI validate(String value, String requiredScheme) {
         try {
             if (value == null || value.length() > 2048) throw new IllegalArgumentException("Network URL is missing or too long.");
             URI uri = new URI(value);
