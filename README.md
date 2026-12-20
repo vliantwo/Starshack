@@ -179,10 +179,10 @@ requests require HTTPS on the standard port 443, reject local/private/reserved
 IP targets, re-check every redirect, and limit redirects, timeouts, request
 headers, request-body size, and response size. WebSockets require WSS on port
 443, apply the same public-address check, allow at most 2 active connections,
-and limit outgoing messages to 64 KB and 20 sends per 10 seconds. Non-blocking
+and limit incoming/outgoing frames and messages to 64 KB, custom handshake headers, and 20 outgoing sends per 10 seconds. Non-blocking
 connection attempts are closed if they do not open within 15 seconds. Incoming
-messages larger than 64 KB are discarded and the connection is closed, although
-the WebSocket library may already have allocated the frame before this check.
+messages and protocol frames larger than 64 KB are rejected by the WebSocket
+decoder and the connection is closed.
 
 WebSocket callbacks (`onOpen`, `onMessage`, `onClose`, and `onError`) run on the
 WebSocket worker thread, not the Minecraft client thread. Do not call Minecraft-
