@@ -152,6 +152,12 @@ reach capabilities through APIs and objects already available to them. Only run
 scripts from sources you trust. Do not use the class loader as a security
 boundary for untrusted scripts.
 
+Local `.java` scripts now require an in-game trust confirmation before their first
+execution. Approval is tied to the exact source SHA-256 hash and is stored in the
+scripts directory under `.trusted`; changing the script contents requires a new
+confirmation. This approval prompt is a user-consent safeguard, not a Java sandbox
+or protection against malicious code after it has been approved.
+
 Remote `load - "https://..."` script sources now require an in-game confirmation
 before StarShack downloads and executes them. Remote script URLs must use HTTPS;
 redirects to non-HTTPS URLs are rejected, and downloads have time and response-size
