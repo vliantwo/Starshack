@@ -44,12 +44,7 @@ public class WebSocket {
         if (httpHeaders != null) {
             if (httpHeaders.size() > 32) throw new IllegalArgumentException("Too many WebSocket headers.");
             for (Map.Entry<String, String> header : httpHeaders.entrySet()) {
-                String name = header.getKey(), value = header.getValue();
-                if (name == null || value == null || name.length() > 256 || value.length() > 8192
-                        || name.indexOf('\r') >= 0 || name.indexOf('\n') >= 0
-                        || value.indexOf('\r') >= 0 || value.indexOf('\n') >= 0) {
-                    throw new IllegalArgumentException("Invalid WebSocket header.");
-                }
+                NetworkTargetPolicy.validateHeader(header.getKey(), header.getValue(), 256, 8192);
             }
         }
         WebSocketClient websocket = httpHeaders == null
@@ -152,7 +147,7 @@ public class WebSocket {
                 public void run() {
                     if (!client.isOpen()) {
                         try {
-                            client.close();
+                            client.closeConnection(1000, "Connection timed out");
                         } finally {
                             releaseSlot();
                         }
