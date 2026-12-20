@@ -154,6 +154,14 @@ public class ScriptDefaults {
             Utils.addFriend(username);
         }
 
+        /**
+         * Schedules Minecraft-facing work on the client thread.
+         * Intended for use inside client.async() tasks.
+         */
+        public static void runOnMainThread(Runnable task) {
+            ScriptDefaults.runOnMainThread(task);
+        }
+
         public static void async(final Runnable method) {
             if (method == null) {
                 return;
