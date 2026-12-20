@@ -74,7 +74,7 @@ public class WebSocket {
                         WebSocket.this.onClose(code, reason, remote);
                     }
                     @Override public void onError(Exception ex) {
-                        releaseSlot();
+                        if (!WebSocket.this.isOpen()) releaseSlot();
                         WebSocket.this.onError(ex);
                     }
                 };
