@@ -221,12 +221,32 @@ public class SocketBridge {
     /**
      * 将涉及模块状态的读写派发到游戏主线程执行，避免 socket 线程与 tick/渲染线程并发修改模块与设置。
      */
-    static void runOnGameThread(Runnable task) {
+    static void runOnGameThread(final Runnable task) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc != null) {
-            mc.addScheduledTask(task);
-        } else {
+        if (mc == null) {
             System.err.println("[SocketBridge] Dropped a game-state task because Minecraft is not initialized.");
+            return;
+        }
+        int pending = PENDING_GAME_TASKS.incrementAndGet();
+        if (pending > MAX_PENDING_GAME_TASKS) {
+            PENDING_GAME_TASKS.decrementAndGet();
+            System.err.println("[SocketBridge] Dropped a game-state task because the pending task limit was reached.");
+            return;
+        }
+        try {
+            mc.addScheduledTask(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        task.run();
+                    } finally {
+                        PENDING_GAME_TASKS.decrementAndGet();
+                    }
+                }
+            });
+        } catch (RuntimeException | Error ex) {
+            PENDING_GAME_TASKS.decrementAndGet();
+            throw ex;
         }
     }
 
