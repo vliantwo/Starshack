@@ -185,7 +185,7 @@ public class WebSocket {
                     }
                 });
                 validation.get(5, TimeUnit.SECONDS);
-                if (connectionCancelled) {
+                if (connectionCancelled || !Manager.enableWebSockets.isToggled()) {
                     releaseSlot();
                     return false;
                 }
@@ -235,7 +235,7 @@ public class WebSocket {
                 public void run() {
                     try {
                         NetworkTargetPolicy.validate(serverUri, "wss");
-                        if (connectionCancelled) {
+                        if (connectionCancelled || !Manager.enableWebSockets.isToggled()) {
                             releaseSlot();
                             return;
                         }
