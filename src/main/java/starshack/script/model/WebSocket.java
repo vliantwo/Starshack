@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public class WebSocket {
     private static final int MAX_CONNECTIONS = 2;
-    private static final int MAX_MESSAGE_CHARS = 65536;
+    private static final int MAX_MESSAGE_BYTES = 65536;
     private static final long SEND_WINDOW_MS = 10000L;
     private static final int MAX_SENDS_PER_WINDOW = 20;
     private static final AtomicInteger ACTIVE_CONNECTIONS = new AtomicInteger();
@@ -58,8 +58,11 @@ public class WebSocket {
                         WebSocket.this.onOpen(handshake.getHttpStatus(), handshake.getHttpStatusMessage());
                     }
                     @Override public void onMessage(String message) {
-                        if (message != null && message.length() <= MAX_MESSAGE_CHARS) WebSocket.this.onMessage(message);
-                        else WebSocket.this.onError(new IllegalArgumentException("WebSocket message exceeds 64 KB."));
+                        if (message != null && message.getBytes(StandardCharsets.UTF_8).length <= MAX_MESSAGE_BYTES) WebSocket.this.onMessage(message);
+                        else {
+                            WebSocket.this.onError(new IllegalArgumentException("WebSocket message exceeds 64 KB."));
+                            WebSocket.this.close(false);
+                        }
                     }
                     @Override public void onClose(int code, String reason, boolean remote) {
                         releaseSlot();
@@ -75,7 +78,7 @@ public class WebSocket {
                         WebSocket.this.onOpen(handshake.getHttpStatus(), handshake.getHttpStatusMessage());
                     }
                     @Override public void onMessage(String message) {
-                        if (message != null && message.length() <= MAX_MESSAGE_CHARS) WebSocket.this.onMessage(message);
+                        if (message != null && message.getBytes(StandardCharsets.UTF_8).length <= MAX_MESSAGE_BYTES) WebSocket.this.onMessage(message);
                         else WebSocket.this.onError(new IllegalArgumentException("WebSocket message exceeds 64 KB."));
                     }
                     @Override public void onClose(int code, String reason, boolean remote) {
@@ -145,8 +148,11 @@ public class WebSocket {
                 @Override
                 public void run() {
                     if (!client.isOpen()) {
-                        client.close();
-                        releaseSlot();
+                        try {
+                            client.close();
+                        } finally {
+                            releaseSlot();
+                        }
                     }
                 }
             }, 15, TimeUnit.SECONDS);
@@ -158,7 +164,7 @@ public class WebSocket {
     }
 
     public synchronized void send(String message) {
-        if (message == null || message.getBytes(StandardCharsets.UTF_8).length > MAX_MESSAGE_CHARS) {
+        if (message == null || message.getBytes(StandardCharsets.UTF_8).length > MAX_MESSAGE_BYTES) {
             throw new IllegalArgumentException("WebSocket message must be at most 64 KB.");
         }
         long now = System.currentTimeMillis();
