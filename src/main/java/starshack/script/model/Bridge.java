@@ -22,20 +22,26 @@ public class Bridge {
         }
     }
 
-    public synchronized void add(String key, Object value) {
+    public void add(String key, Object value) {
         key = validateKey(key);
-        ensureCapacity(key);
-        map.put(key, value == null ? NULL_VALUE : value);
+        synchronized (map) {
+            ensureCapacity(key);
+            map.put(key, value == null ? NULL_VALUE : value);
+        }
     }
 
-    public synchronized void add(String key) {
+    public void add(String key) {
         key = validateKey(key);
-        ensureCapacity(key);
-        map.put(key, NULL_VALUE);
+        synchronized (map) {
+            ensureCapacity(key);
+            map.put(key, NULL_VALUE);
+        }
     }
 
     public void remove(String key) {
-        map.remove(validateKey(key));
+        synchronized (map) {
+            map.remove(validateKey(key));
+        }
     }
 
     public boolean has(String key) {
@@ -48,6 +54,8 @@ public class Bridge {
     }
 
     public void clear() {
-        map.clear();
+        synchronized (map) {
+            map.clear();
+        }
     }
 }
