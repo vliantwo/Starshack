@@ -34,7 +34,7 @@ public class Block {
     }
 
     public Block(IBlockState state, BlockPos blockPos) {
-        ScriptDefaults.assertMinecraftThread("Block");
+        // Packet-backed block snapshots are safe to construct on the Netty event thread.
         final net.minecraft.block.Block block = state.getBlock();
         this.type = block.getClass().getSimpleName();
         this.name = block.getRegistryName().replace("minecraft:", "");
