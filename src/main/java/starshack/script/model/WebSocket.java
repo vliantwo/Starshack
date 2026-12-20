@@ -51,7 +51,7 @@ public class WebSocket {
             }
         }
         WebSocketClient websocket = httpHeaders == null
-                ? new WebSocketClient(target, new Draft_6455(Collections.<IExtension>emptyList(), MAX_MESSAGE_BYTES)) {
+                ? new WebSocketClient(target, new Draft_6455(Collections.<IExtension>emptyList(), MAX_MESSAGE_BYTES), null, 10000) {
                     @Override public void onOpen(ServerHandshake handshake) {
                         WebSocket.this.onOpen(handshake.getHttpStatus(), handshake.getHttpStatusMessage());
                     }
@@ -71,7 +71,7 @@ public class WebSocket {
                         WebSocket.this.onError(ex);
                     }
                 }
-                : new WebSocketClient(target, new Draft_6455(Collections.<IExtension>emptyList(), MAX_MESSAGE_BYTES), httpHeaders) {
+                : new WebSocketClient(target, new Draft_6455(Collections.<IExtension>emptyList(), MAX_MESSAGE_BYTES), httpHeaders, 10000) {
                     @Override public void onOpen(ServerHandshake handshake) {
                         WebSocket.this.onOpen(handshake.getHttpStatus(), handshake.getHttpStatusMessage());
                     }
