@@ -563,9 +563,12 @@ public final class StarsClickGui extends ClickGui {
             moduleHoverProgress.put(m, cur);
 
             if (sel) {
-                // selected = neutral highlight only; no colour anywhere on the row
                 RenderUtils.drawRoundedRectangle(rowLeft(), rowTop, rowRight(), rowTop + rowH,
-                        RADIUS_ROW, 0x1FFFFFFF);
+                        RADIUS_ROW, 0x20FFFFFF);
+                // A narrow accent marker makes the selected module easy to spot without
+                // turning the entire row into a saturated colour block.
+                RenderUtils.drawRoundedRectangle(rowLeft() + 1.0F, rowTop + 5.0F,
+                        rowLeft() + 3.5F, rowTop + rowH - 5.0F, 1.2F, ACCENT);
             } else if (cur > 0.01F) {
                 RenderUtils.drawRoundedRectangle(rowLeft(), rowTop, rowRight(), rowTop + rowH,
                         RADIUS_ROW, withAlpha(ROW_HOVER, cur));
