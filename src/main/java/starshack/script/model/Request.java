@@ -90,8 +90,8 @@ public class Request {
         for (String[] header : this.headers) {
             if (header == null || header.length < 2 || header[0] == null || header[1] == null
                     || header[0].length() > 256 || header[1].length() > 8192
-                    || header[0].indexOf('\\r') >= 0 || header[0].indexOf('\\n') >= 0
-                    || header[1].indexOf('\\r') >= 0 || header[1].indexOf('\\n') >= 0) {
+                    || header[0].indexOf('\r') >= 0 || header[0].indexOf('\n') >= 0
+                    || header[1].indexOf('\r') >= 0 || header[1].indexOf('\n') >= 0) {
                 throw new IllegalArgumentException("Invalid HTTP header.");
             }
         }
