@@ -47,6 +47,9 @@ public class SocketBridge {
     private static volatile Thread acceptorThread;
     private static int port = 25575;
     private static final int MAX_CLIENTS = 4;
+    // Bound the number of game-thread callbacks queued by connected local GUI clients.
+    private static final int MAX_PENDING_GAME_TASKS = 256;
+    private static final AtomicInteger PENDING_GAME_TASKS = new AtomicInteger();
     private static volatile String authToken;
     private static volatile File authTokenFile;
 
