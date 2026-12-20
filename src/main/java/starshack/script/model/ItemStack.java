@@ -43,11 +43,11 @@ public class ItemStack {
     }
 
     public ItemStack(String name) {
-        ScriptDefaults.assertMinecraftThread("ItemStack");
         this(withMeta(name), (byte) 0);
     }
 
     private static net.minecraft.item.ItemStack withMeta(String name) {
+        ScriptDefaults.assertMinecraftThread("ItemStack");
         String[] parts = name.split(":");
         String itemName = parts[0];
         int meta = 0;
