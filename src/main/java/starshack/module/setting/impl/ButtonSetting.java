@@ -6,7 +6,7 @@ import starshack.module.setting.Setting;
 
 public class ButtonSetting extends Setting {
     private final String name;
-    private boolean isEnabled;
+    private volatile boolean isEnabled;
     public boolean isMethodButton;
     private Runnable method;
     public GroupSetting group;
