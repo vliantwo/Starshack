@@ -890,6 +890,7 @@ public class ScriptDefaults {
         }
 
         public void enable(String moduleName) {
+            requireMinecraftThread("modules.enable");
             if (getModule(moduleName) == null) {
                 return;
             }
@@ -897,6 +898,7 @@ public class ScriptDefaults {
         }
 
         public void disable(String moduleName) {
+            requireMinecraftThread("modules.disable");
             if (getModule(moduleName) == null) {
                 return;
             }
@@ -904,6 +906,7 @@ public class ScriptDefaults {
         }
 
         public boolean isEnabled(String moduleName) {
+            requireMinecraftThread("modules.isEnabled");
             if (getModule(moduleName) == null) {
                 return false;
             }
@@ -911,6 +914,7 @@ public class ScriptDefaults {
         }
 
         public Entity getKillAuraTarget() {
+            requireMinecraftThread("modules.getKillAuraTarget");
             if (KillAura.target == null) {
                 return null;
             }
@@ -918,6 +922,7 @@ public class ScriptDefaults {
         }
 
         public Map<String, Object> getSettings(String name) {
+            requireMinecraftThread("modules.getSettings");
             Map<String, Object> settings = new HashMap<>();
             Module module = getModule(name);
             if (module == null) {
@@ -936,6 +941,7 @@ public class ScriptDefaults {
         }
 
         public Map<String, List<String>> getCategories() {
+            requireMinecraftThread("modules.getCategories");
             Map<String, List<String>> categories = new HashMap<>();
             for (CategoryComponent categoryComponent : ClickGui.categories) {
                 List<String> modules = new ArrayList<>();
@@ -948,6 +954,7 @@ public class ScriptDefaults {
         }
 
         public Vec3 getBedAuraPosition() {
+            requireMinecraftThread("modules.getBedAuraPosition");
             if (ModuleManager.bedAura == null || !ModuleManager.bedAura.isEnabled()) {
                 return null;
             }
@@ -959,6 +966,7 @@ public class ScriptDefaults {
         }
 
         public float[] getBedAuraProgress() {
+            requireMinecraftThread("modules.getBedAuraProgress");
             if (ModuleManager.bedAura == null || !ModuleManager.bedAura.isEnabled()) {
                 return new float[]{0, 0};
             }
@@ -967,14 +975,17 @@ public class ScriptDefaults {
         }
 
         public boolean isScaffolding() {
+            requireMinecraftThread("modules.isScaffolding");
             return false;
         }
 
         public boolean isTowering() {
+            requireMinecraftThread("modules.isTowering");
             return false;
         }
 
         public boolean isHidden(String moduleName) {
+            requireMinecraftThread("modules.isHidden");
             Module module = getModule(moduleName);
             if (module != null) {
                 return module.isHidden();
@@ -983,74 +994,91 @@ public class ScriptDefaults {
         }
 
         public void registerGroup(String name) {
+            requireMinecraftThread("modules.registerGroup");
             getScript(this.superName).registerSetting(new GroupSetting(name));
         }
 
         public void registerButton(String name, boolean defaultValue) {
+            requireMinecraftThread("modules.registerButton");
             getScript(this.superName).registerSetting(new ButtonSetting(name, defaultValue));
         }
 
         public void registerButton(String group, String name, boolean defaultValue) {
+            requireMinecraftThread("modules.registerButton");
             getScript(this.superName).registerSetting(new ButtonSetting(getGroupForString(group), name, defaultValue));
         }
 
         public void registerKey(String group, String name, int defaultKey) {
+            requireMinecraftThread("modules.registerKey");
             getScript(this.superName).registerSetting(new KeySetting(getGroupForString(group), name, defaultKey));
         }
 
         public void registerKey(String name, int defaultKey) {
+            requireMinecraftThread("modules.registerKey");
             getScript(this.superName).registerSetting(new KeySetting(name, defaultKey));
         }
 
         // main slider constructors
 
         public void registerSlider(String group, String name, String suffix, double defaultValue, double minimum, double maximum, double interval) {
+            requireMinecraftThread("modules.registerSlider");
             getScript(this.superName).registerSetting(new SliderSetting(getGroupForString(group), name, suffix, defaultValue, minimum, maximum, interval));
         }
 
         public void registerSlider(String group, String name, String suffix, int defaultValue, String[] stringArray) {
+            requireMinecraftThread("modules.registerSlider");
             getScript(this.superName).registerSetting(new SliderSetting(getGroupForString(group), name, suffix, defaultValue, stringArray));
         }
 
         // rest
 
         public void registerSlider(String name, double defaultValue, double minimum, double maximum, double interval) {
+            requireMinecraftThread("modules.registerSlider");
             this.registerSlider("", name, "", defaultValue, minimum, maximum, interval);
         }
 
         public void registerSlider(String name, int defaultValue, String[] stringArray) {
+            requireMinecraftThread("modules.registerSlider");
             this.registerSlider("", name, "", defaultValue, stringArray);
         }
 
         public void registerSlider(String name, String suffix, double defaultValue, double minimum, double maximum, double interval) {
+            requireMinecraftThread("modules.registerSlider");
             this.registerSlider("", name, suffix, defaultValue, minimum, maximum, interval);
         }
 
         public void registerSlider(String name, String suffix, int defaultValue, String[] stringArray) {
+            requireMinecraftThread("modules.registerSlider");
             this.registerSlider("", name, suffix, defaultValue, stringArray);
         }
 
         public void registerDescription(String description) {
+            requireMinecraftThread("modules.registerDescription");
             getScript(this.superName).registerSetting(new DescriptionSetting(description));
         }
 
         public void registerColor(String name, int red, int green, int blue) {
+            requireMinecraftThread("modules.registerColor");
             getScript(this.superName).registerSetting(new ColorSetting(name, red, green, blue));
         }
 
         public void registerColor(String name, int red, int green, int blue, int alpha) {
+            requireMinecraftThread("modules.registerColor");
             getScript(this.superName).registerSetting(new ColorSetting(name, red, green, blue, alpha));
         }
 
         public void registerColor(String group, String name, int red, int green, int blue) {
+            requireMinecraftThread("modules.registerColor");
             getScript(this.superName).registerSetting(new ColorSetting(getGroupForString(group), name, red, green, blue));
         }
 
         public void registerColor(String group, String name, int red, int green, int blue, int alpha) {
+            requireMinecraftThread("modules.registerColor");
             getScript(this.superName).registerSetting(new ColorSetting(getGroupForString(group), name, red, green, blue, alpha));
         }
 
         public int getColor(String moduleName, String name) {
+            requireMinecraftThread("modules.getColor");
             ColorSetting setting = (ColorSetting) getSetting(getModule(moduleName), name);
             if (setting == null) {
                 return 0;
@@ -1059,6 +1087,7 @@ public class ScriptDefaults {
         }
 
         public void setColor(String moduleName, String name, int red, int green, int blue) {
+            requireMinecraftThread("modules.setColor");
             ColorSetting setting = (ColorSetting) getSetting(getModule(moduleName), name);
             if (setting == null) {
                 return;
@@ -1067,6 +1096,7 @@ public class ScriptDefaults {
         }
 
         public void setColor(String moduleName, String name, int red, int green, int blue, int alpha) {
+            requireMinecraftThread("modules.setColor");
             ColorSetting setting = (ColorSetting) getSetting(getModule(moduleName), name);
             if (setting == null) {
                 return;
@@ -1075,6 +1105,7 @@ public class ScriptDefaults {
         }
 
         public boolean getButton(String moduleName, String name) {
+            requireMinecraftThread("modules.getButton");
             ButtonSetting setting = (ButtonSetting) getSetting(getModule(moduleName), name);
             if (setting == null) {
                 return false;
@@ -1084,6 +1115,7 @@ public class ScriptDefaults {
         }
 
         public double getSlider(String moduleName, String name) {
+            requireMinecraftThread("modules.getSlider");
             SliderSetting setting = ((SliderSetting) getSetting(getModule(moduleName), name));
             if (setting == null) {
                 return 0;
@@ -1093,6 +1125,7 @@ public class ScriptDefaults {
         }
 
         public boolean getKeyPressed(String moduleName, String name) {
+            requireMinecraftThread("modules.getKeyPressed");
             KeySetting setting = ((KeySetting) getSetting(getModule(moduleName), name));
             if (setting == null) {
                 return false;
@@ -1101,6 +1134,7 @@ public class ScriptDefaults {
         }
 
         public void setButton(String moduleName, String name, boolean value) {
+            requireMinecraftThread("modules.setButton");
             ButtonSetting setting = (ButtonSetting) getSetting(getModule(moduleName), name);
             if (setting == null) {
                 return;
@@ -1109,6 +1143,7 @@ public class ScriptDefaults {
         }
 
         public void setSlider(String moduleName, String name, double value) {
+            requireMinecraftThread("modules.setSlider");
             SliderSetting setting = ((SliderSetting) getSetting(getModule(moduleName), name));
             if (setting == null) {
                 return;
@@ -1117,6 +1152,7 @@ public class ScriptDefaults {
         }
 
         public void setKey(String moduleName, String name, int code) {
+            requireMinecraftThread("modules.setKey");
             KeySetting setting = ((KeySetting) getSetting(getModule(moduleName), name));
             if (setting == null) {
                 return;
