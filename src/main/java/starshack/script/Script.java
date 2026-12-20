@@ -18,7 +18,7 @@ public class Script {
     public Object instance;
     public String scriptName;
     public String codeStr;
-    public boolean error = false;
+    public volatile boolean error = false;
     public int STARTING_LINE;
     public ScriptEvents event;
     public File file;
