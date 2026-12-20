@@ -1,5 +1,7 @@
 package starshack.script.model;
 
+import starshack.script.ScriptDefaults;
+
 import starshack.utility.Utils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.EntityLivingBase;
@@ -23,6 +25,7 @@ public class Entity {
     private static HashMap<Integer, Entity> cache = new HashMap<>();
 
     public Entity(net.minecraft.entity.Entity entity) {
+        ScriptDefaults.assertMinecraftThread("Entity");
         this.entity = entity;
         if (entity == null) {
             return;
@@ -37,6 +40,7 @@ public class Entity {
     }
 
     public static Entity convert(net.minecraft.entity.Entity entity) {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (entity == null) {
             return null;
         }
@@ -52,10 +56,12 @@ public class Entity {
     }
 
     public static void clearCache() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         cache.clear();
     }
 
     public boolean allowEditing() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (!(entity instanceof EntityPlayer)) {
             return false;
         }
@@ -63,26 +69,32 @@ public class Entity {
     }
 
     public double distanceTo(Vec3 position) {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.getDistance(position.x, position.y, position.z);
     }
 
     public double distanceToSq(Vec3 position) {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.getDistanceSq(position.x, position.y, position.z);
     }
 
     public double distanceToGround() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return Utils.distanceToGround(entity);
     }
 
     public boolean isHoldingBlock() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return this.isLiving && ((EntityLivingBase) this.entity).getHeldItem() != null && ((EntityLivingBase) this.entity).getHeldItem().getItem() instanceof ItemBlock;
     }
 
     public boolean isHoldingWeapon() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return this.isLiving && Utils.holdingWeapon((EntityLivingBase) this.entity);
     }
 
     public float getAbsorption() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (!(entity instanceof EntityLivingBase)) {
             return -1;
         }
@@ -90,10 +102,12 @@ public class Entity {
     }
 
     public Vec3 getBlockPosition() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return new Vec3(entity.getPosition().getX(), entity.getPosition().getY(), entity.getPosition().getZ());
     }
 
     public String getDisplayName() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (this.entity instanceof EntityItem) {
             return ((EntityItem) this.entity).getEntityItem().getDisplayName();
         }
@@ -101,18 +115,22 @@ public class Entity {
     }
 
     public Entity getRidingEntity() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return Entity.convert(this.entity.ridingEntity);
     }
 
     public Entity getRiddenByEntity() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return Entity.convert(this.entity.riddenByEntity);
     }
 
     public Vec3 getServerPosition() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return new Vec3(entity.serverPosX, entity.serverPosY, entity.serverPosZ);
     }
 
     public int getExperienceLevel() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (!(entity instanceof EntityPlayer)) {
             return 0;
         }
@@ -120,6 +138,7 @@ public class Entity {
     }
 
     public float getExperience() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (!(entity instanceof EntityPlayer)) {
             return 0;
         }
@@ -127,18 +146,22 @@ public class Entity {
     }
 
     public float getFallDistance() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.fallDistance;
     }
 
     public String getUUID() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return this.entity.getUniqueID().toString();
     }
 
     public String getCustomNameTag() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return this.entity.getCustomNameTag();
     }
 
     public double getBPS() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (!this.isLiving) {
             return 0.0;
         }
@@ -148,10 +171,12 @@ public class Entity {
     }
 
     public String getFacing() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return this.entity.getHorizontalFacing().name();
     }
 
     public float getHealth() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (!(entity instanceof EntityLivingBase)) {
             return -1;
         }
@@ -159,6 +184,7 @@ public class Entity {
     }
 
     public boolean isSleeping() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (this.isPlayer) {
             return ((EntityPlayer) this.entity).isPlayerSleeping();
         }
@@ -166,22 +192,27 @@ public class Entity {
     }
 
     public float getEyeHeight() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.getEyeHeight();
     }
 
     public float getHeight() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.height;
     }
 
     public float getWidth() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.width;
     }
 
     public boolean isBurning() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.isBurning();
     }
 
     public ItemStack getHeldItem() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (entity instanceof EntityItem) {
             net.minecraft.item.ItemStack item = ((EntityItem) entity).getEntityItem();
             if (item == null) {
@@ -199,6 +230,7 @@ public class Entity {
     }
 
     public int getHurtTime() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (!(entity instanceof EntityLivingBase)) {
             return -1;
         }
@@ -206,14 +238,17 @@ public class Entity {
     }
 
     public boolean isConsuming() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return Utils.isConsuming(this.entity);
     }
 
     public Vec3 getLastPosition() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return new Vec3(this.entity.lastTickPosX, this.entity.lastTickPosY, this.entity.lastTickPosZ);
     }
 
     public float getMaxHealth() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (!(entity instanceof EntityLivingBase)) {
             return -1;
         }
@@ -221,6 +256,7 @@ public class Entity {
     }
 
     public int getMaxHurtTime() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (!(entity instanceof EntityLivingBase)) {
             return -1;
         }
@@ -228,6 +264,7 @@ public class Entity {
     }
 
     public String getName() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (entity instanceof EntityItem) {
             return ((EntityItem) entity).getEntityItem().getItem().getRegistryName().substring(10);
         }
@@ -235,14 +272,17 @@ public class Entity {
     }
 
     public NetworkPlayer getNetworkPlayer() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return NetworkPlayer.convert(Minecraft.getMinecraft().getNetHandler().getPlayerInfo(this.entity.getUniqueID()));
     }
 
     public float getPitch() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.rotationPitch;
     }
 
     public Vec3 getPosition() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (entity == null) {
             return null;
         }
@@ -250,6 +290,7 @@ public class Entity {
     }
 
     public List<Object[]> getPotionEffects() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         List<Object[]> potionEffects = new ArrayList<>();
         if (!(entity instanceof EntityLivingBase)) {
             return potionEffects;
@@ -262,42 +303,52 @@ public class Entity {
     }
 
     public ItemStack getArmorInSlot(final int slot) {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return (this.isPlayer && slot >= 0 && slot <= 3) ? ItemStack.convert(((EntityPlayer) this.entity).inventory.armorInventory[slot]) : null;
     }
 
     public double getSpeed() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return Utils.getHorizontalSpeed(entity);
     }
 
     public int getSwingProgress() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return this.isLiving ? ((EntityLivingBase) this.entity).swingProgressInt : -1;
     }
 
     public float getPrevSwingProgress() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return this.isLiving ? ((EntityLivingBase) this.entity).prevSwingProgress : -1f;
     }
 
     public int getTicksExisted() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.ticksExisted;
     }
 
     public float getYaw() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.rotationYaw;
     }
 
     public int getFireResistance() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return this.entity.fireResistance;
     }
 
     public float getPrevYaw() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.prevRotationYaw;
     }
 
     public float getPrevPitch() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.prevRotationPitch;
     }
 
     public boolean isCreative() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (!(entity instanceof EntityPlayer)) {
             return false;
         }
@@ -305,6 +356,7 @@ public class Entity {
     }
 
     public boolean isCollided() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (!(entity instanceof EntityPlayer)) {
             return Minecraft.getMinecraft().theWorld.checkBlockCollision(this.entity.getEntityBoundingBox().expand(0.05, 0.0, 0.05));
         }
@@ -312,18 +364,22 @@ public class Entity {
     }
 
     public boolean isCollidedHorizontally() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.isCollidedHorizontally;
     }
 
     public boolean isCollidedVertically() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.isCollidedVertically;
     }
 
     public boolean isDead() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return this.entity.isDead || (this.isLiving && ((EntityLivingBase) this.entity).deathTime > 0);
     }
 
     public int getHunger() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (!this.isPlayer || ((EntityPlayer) this.entity).getFoodStats() == null) {
             return 0;
         }
@@ -331,6 +387,7 @@ public class Entity {
     }
 
     public float getSaturation() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (!this.isPlayer || ((EntityPlayer) this.entity).getFoodStats() == null) {
             return 0.0f;
         }
@@ -338,22 +395,27 @@ public class Entity {
     }
 
     public float getAir() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return this.entity.getAir();
     }
 
     public boolean isInvisible() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.isInvisible();
     }
 
     public boolean isInWater() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.isInWater();
     }
 
     public boolean isInLava() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.isInLava();
     }
 
     public Entity getFisher() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (this.entity instanceof EntityFishHook) {
             return convert(((EntityFishHook) this.entity).angler);
         }
@@ -361,10 +423,12 @@ public class Entity {
     }
 
     public boolean isInLiquid() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return !this.entity.isOffsetPositionInLiquid(0, 0, 0);
     }
 
     public boolean isOnLadder() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (this.isLiving) {
             if (((EntityLivingBase) this.entity).isOnLadder()) {
                 return true;
@@ -374,18 +438,22 @@ public class Entity {
     }
 
     public boolean isOnEdge() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return Utils.onEdge(this.entity);
     }
 
     public boolean isSprinting() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.isSprinting();
     }
 
     public boolean isSneaking() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.isSneaking();
     }
 
     public boolean isUsingItem() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         if (!(entity instanceof EntityPlayer)) {
             return false;
         }
@@ -393,32 +461,39 @@ public class Entity {
     }
 
     public boolean onGround() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return entity.onGround;
     }
 
     public void setMotion(double x, double y, double z) {
+        ScriptDefaults.assertMinecraftThread("Entity");
         entity.motionX = x;
         entity.motionY = y;
         entity.motionZ = z;
     }
 
     public Vec3 getMotion() {
+        ScriptDefaults.assertMinecraftThread("Entity");
         return new Vec3(entity.motionX, entity.motionY, entity.motionZ);
     }
 
     public void setPitch(float pitch) {
+        ScriptDefaults.assertMinecraftThread("Entity");
         entity.rotationPitch = pitch;
     }
 
     public void setYaw(float yaw) {
+        ScriptDefaults.assertMinecraftThread("Entity");
         entity.rotationYaw = yaw;
     }
 
     public void setPosition(Vec3 position) {
+        ScriptDefaults.assertMinecraftThread("Entity");
         entity.setPosition(position.x, position.y, position.z);
     }
 
     public void setPosition(double x, double y, double z) {
+        ScriptDefaults.assertMinecraftThread("Entity");
         entity.setPosition(x, y, z);
     }
 }
