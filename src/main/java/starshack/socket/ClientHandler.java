@@ -58,8 +58,8 @@ public class ClientHandler implements Runnable {
         StringBuilder line = new StringBuilder();
         int value;
         while ((value = in.read()) != -1) {
-            if (value == '\\n') return line.toString();
-            if (value == '\\r') continue;
+            if (value == '\n') return line.toString();
+            if (value == '\r') continue;
             if (line.length() >= 4096) throw new IOException("Socket command exceeds 4096 characters");
             line.append((char) value);
         }
