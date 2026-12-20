@@ -19,6 +19,7 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.Paths;
@@ -194,22 +195,20 @@ public class ScriptManager {
         if (file.getName().startsWith("_") || !file.getName().endsWith(".java")) {
             return false;
         }
-        StringBuilder scriptContents = new StringBuilder();
-        try (BufferedReader bufferedReader = new BufferedReader(new FileReader(file))) {
-            String line;
-            while ((line = bufferedReader.readLine()) != null) {
-                scriptContents.append(line).append("\n");
-            }
+        final byte[] sourceBytes;
+        final String contents;
+        try {
+            sourceBytes = Files.readAllBytes(file.toPath());
+            contents = new String(sourceBytes, Charset.defaultCharset());
         } catch (Exception ex) {
             ex.printStackTrace();
             return false;
         }
-        if (scriptContents.length() == 0) {
+        if (contents.trim().isEmpty()) {
             return false;
         }
 
-        final String contents = scriptContents.toString();
-        final String sourceHash = calculateHash(file);
+        final String sourceHash = calculateHash(sourceBytes);
         if (sourceHash.isEmpty()) {
             Utils.sendMessage("&cCould not verify script contents; script was not loaded.");
             return false;
@@ -407,10 +406,16 @@ public class ScriptManager {
 
     private String calculateHash(File file) {
         try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] fileBytes = Files.readAllBytes(Paths.get(file.getPath()));
-            byte[] hashBytes = digest.digest(fileBytes);
+            return calculateHash(Files.readAllBytes(file.toPath()));
+        } catch (Exception e) {
+            return "";
+        }
+    }
 
+    private String calculateHash(byte[] sourceBytes) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hashBytes = digest.digest(sourceBytes);
             StringBuilder hexString = new StringBuilder();
             for (byte b : hashBytes) {
                 hexString.append(String.format("%02x", b));
