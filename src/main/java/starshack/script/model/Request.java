@@ -109,6 +109,7 @@ public class Request {
         try {
             URI current = NetworkTargetPolicy.validate(this.url, "https");
             for (int redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
+                if (!Manager.enableHttpRequests.isToggled()) throw new IOException("HTTP requests were disabled.");
                 ensureBeforeDeadline(deadlineNanos);
                 URL target = current.toURL();
                 con = (HttpURLConnection) target.openConnection();
