@@ -167,8 +167,9 @@ confirmation. This approval prompt is a user-consent safeguard, not a Java sandb
 or protection against malicious code after it has been approved.
 
 Remote `load - "https://..."` script sources now require an in-game confirmation
-before StarShack downloads and executes them. Remote script URLs must use HTTPS;
-redirects to non-HTTPS URLs are rejected, and downloads have time and response-size
+before StarShack downloads and executes them. Remote script URLs must use HTTPS on port 443 and resolve only to public Internet
+addresses. Redirects must remain HTTPS and on the same host; non-HTTPS, private,
+and cross-host redirects are rejected. Downloads have time and response-size
 limits. Declining the prompt leaves the remote source unexecuted. Confirmation is
 not a sandbox: approve a remote script only when you trust its author and contents.
 
@@ -176,9 +177,10 @@ not a sandbox: approve a remote script only when you trust its author and conten
 Script-provided HTTP and WebSocket access is disabled by default in the Manager
 settings; enable it only when a script genuinely needs network access. HTTP
 requests require HTTPS on the standard port 443, reject local/private/reserved
-IP targets, re-check every redirect, and limit redirects (3), per-operation timeouts (10 seconds maximum), total
-request duration (30 seconds), request headers, request-body size (1 MB), response size (5 MB), and
-script-visible response headers (64 entries maximum). WebSockets require WSS on port
+IP targets, re-check every redirect, and limit redirects (3), per-operation
+timeouts (10 seconds maximum), total request duration (30 seconds), request
+headers, request-body size (1 MB), response size (5 MB), and script-visible
+response headers (64 entries maximum). WebSockets require WSS on port
 443, apply the same public-address check, allow at most 2 active connections,
 and limit incoming/outgoing frames and messages to 64 KB, custom handshake
 headers (32 maximum), and 20 outgoing sends per 10 seconds. Non-blocking
