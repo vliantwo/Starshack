@@ -215,7 +215,7 @@ public class ScriptManager {
             requestLocalScriptTrust(file, contents, sourceHash);
             return false;
         }
-        return processScriptContents(file, contents);
+        return processScriptContents(file, contents, sourceHash);
     }
 
     /**
@@ -343,7 +343,9 @@ public class ScriptManager {
                                     public void run() {
                                         if (externalContents == null || externalContents.isEmpty()) {
                                             Utils.sendMessage("&cFailed to download remote script.");
-                                            loadedHashes.put(file.getName(), calculateHash(file));
+                                            if (expectedSourceHash.equals(calculateHash(file))) {
+                                                loadedHashes.put(file.getName(), expectedSourceHash);
+                                            }
                                             loadScripts();
                                             return;
                                         }
@@ -355,7 +357,9 @@ public class ScriptManager {
                                         int loadIndex = contents.indexOf(line);
                                         if (loadIndex == -1) {
                                             Utils.sendMessage("&cCould not locate remote script directive.");
-                                            loadedHashes.put(file.getName(), calculateHash(file));
+                                            if (expectedSourceHash.equals(calculateHash(file))) {
+                                                loadedHashes.put(file.getName(), expectedSourceHash);
+                                            }
                                             loadScripts();
                                             return;
                                         }
@@ -363,7 +367,9 @@ public class ScriptManager {
                                                 + externalContents
                                                 + contents.substring(loadIndex + line.length());
                                         if (processScriptContents(file, expandedContents, expectedSourceHash)) {
-                                            loadedHashes.put(file.getName(), calculateHash(file));
+                                            if (expectedSourceHash.equals(calculateHash(file))) {
+                                                loadedHashes.put(file.getName(), expectedSourceHash);
+                                            }
                                         }
                                         if (!remoteConfirmationPending) {
                                             loadScripts();
@@ -382,6 +388,10 @@ public class ScriptManager {
         Script script = new Script(file.getName().substring(0, file.getName().length() - 5));
         script.file = file;
         script.setCode(contents);
+        if (!expectedSourceHash.equals(calculateHash(file))) {
+            Utils.sendMessage("&eScript changed before execution; it was not loaded.");
+            return false;
+        }
         script.run();
         Module module = new Module(script);
         attachManagerSettings(script, module);
