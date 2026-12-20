@@ -250,6 +250,21 @@ public class ScriptManager {
                     return;
                 }
 
+                final byte[] approvedBytes;
+                try {
+                    approvedBytes = Files.readAllBytes(file.toPath());
+                } catch (Exception readError) {
+                    Utils.sendMessage("&cCould not re-read script; it was not loaded.");
+                    loadScripts();
+                    return;
+                }
+                if (!sourceHash.equals(calculateHash(approvedBytes))) {
+                    Utils.sendMessage("&eScript changed while awaiting approval. Please review the new version.");
+                    loadScripts();
+                    return;
+                }
+                final String approvedContents = new String(approvedBytes, Charset.defaultCharset());
+
                 try {
                     File trustDirectory = new File(directory, TRUST_DIRECTORY);
                     if (!trustDirectory.exists() && !trustDirectory.mkdirs()) {
@@ -266,7 +281,7 @@ public class ScriptManager {
                     return;
                 }
 
-                if (processScriptContents(file, contents)) {
+                if (processScriptContents(file, approvedContents, sourceHash)) {
                     loadedHashes.put(file.getName(), sourceHash);
                 }
                 if (!remoteConfirmationPending) {
@@ -282,6 +297,15 @@ public class ScriptManager {
      * Remote source is never fetched or executed until the user confirms each URL.
      */
     private boolean processScriptContents(final File file, final String contents) {
+        return processScriptContents(file, contents, calculateHash(file));
+    }
+
+    private boolean processScriptContents(final File file, final String contents, final String expectedSourceHash) {
+        if (expectedSourceHash == null || expectedSourceHash.isEmpty()
+                || !expectedSourceHash.equals(calculateHash(file))) {
+            Utils.sendMessage("&eScript changed during loading; it was not executed.");
+            return false;
+        }
         List<String> topLevelLines = Utils.getTopLevelLines(contents);
         for (final String line : topLevelLines) {
             if (line.startsWith("load - \"") && line.endsWith("\"")) {
@@ -324,6 +348,11 @@ public class ScriptManager {
                                             loadScripts();
                                             return;
                                         }
+                                        if (!expectedSourceHash.equals(calculateHash(file))) {
+                                            Utils.sendMessage("&eLocal script changed during remote download; downloaded code was discarded.");
+                                            loadScripts();
+                                            return;
+                                        }
                                         int loadIndex = contents.indexOf(line);
                                         if (loadIndex == -1) {
                                             Utils.sendMessage("&cCould not locate remote script directive.");
@@ -334,7 +363,7 @@ public class ScriptManager {
                                         String expandedContents = contents.substring(0, loadIndex)
                                                 + externalContents
                                                 + contents.substring(loadIndex + line.length());
-                                        if (processScriptContents(file, expandedContents)) {
+                                        if (processScriptContents(file, expandedContents, expectedSourceHash)) {
                                             loadedHashes.put(file.getName(), calculateHash(file));
                                         }
                                         if (!remoteConfirmationPending) {
