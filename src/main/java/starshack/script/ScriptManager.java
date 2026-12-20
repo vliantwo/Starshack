@@ -306,6 +306,7 @@ public class ScriptManager {
                         mc.displayGuiScreen(previousScreen);
                         if (!accepted) {
                             Utils.sendMessage("&eRemote script was not loaded: user declined confirmation.");
+                            loadedHashes.put(file.getName(), calculateHash(file));
                             loadScripts();
                             return;
                         }
@@ -318,12 +319,14 @@ public class ScriptManager {
                                     public void run() {
                                         if (externalContents == null || externalContents.isEmpty()) {
                                             Utils.sendMessage("&cFailed to download remote script.");
+                                            loadedHashes.put(file.getName(), calculateHash(file));
                                             loadScripts();
                                             return;
                                         }
                                         int loadIndex = contents.indexOf(line);
                                         if (loadIndex == -1) {
                                             Utils.sendMessage("&cCould not locate remote script directive.");
+                                            loadedHashes.put(file.getName(), calculateHash(file));
                                             loadScripts();
                                             return;
                                         }
