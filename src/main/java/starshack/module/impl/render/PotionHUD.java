@@ -38,7 +38,7 @@ public class PotionHUD extends Module {
     private static final float DEFAULT_RELATIVE_Y = 0.5f;
     private static final int TIMER_COLOR = 0xFFAAAAAA;
     private static final int EDIT_OUTLINE_COLOR = 0xFFFFFFFF;
-    private static final int BACKGROUND_COLOR = new Color(0, 0, 0, 110).getRGB();
+    private static final int BACKGROUND_COLOR = new Color(12, 16, 24, 176).getRGB();
     private static final String PLACEHOLDER_TEXT = "No Potions Active";
 
     private final SliderSetting timeFormat;
@@ -69,7 +69,7 @@ public class PotionHUD extends Module {
         this.registerSetting(scale = new SliderSetting("Scale", 1.0, 0.5, 2.0, 0.1));
         this.registerSetting(new ButtonSetting("Edit position", () -> mc.displayGuiScreen(new EditScreen())));
         this.registerSetting(excludePermanent = new ButtonSetting("Exclude permanent", false));
-        this.registerSetting(drawBackground = new ButtonSetting("Draw background", false));
+        this.registerSetting(drawBackground = new ButtonSetting("Draw background", true));
         this.registerSetting(textShadow = new ButtonSetting("Text shadow", true));
         this.registerSetting(potionBlacklist = new PotionListSetting("Blacklisted potions", "Potions", "Potion blacklist"));
     }
@@ -239,7 +239,11 @@ public class PotionHUD extends Module {
             float timerX = rowLeft + entry.labelWidth + entry.gapWidth;
 
             if (drawBackground.isToggled()) {
-                RenderUtils.drawRect(backgroundLeft, rowTop, backgroundRight, backgroundBottom, BACKGROUND_COLOR);
+                RenderUtils.drawRoundedRectangle(backgroundLeft, rowTop, backgroundRight, backgroundBottom,
+                        3.5f, BACKGROUND_COLOR);
+                RenderUtils.drawRoundedRectangle(backgroundLeft, rowTop + 3.0f,
+                        backgroundLeft + 2.0f, backgroundBottom - 3.0f, 1.0f,
+                        entry.color & 0x00FFFFFF | 0xD0000000);
             }
 
             state.renderer.drawString(entry.label, rowLeft, textY, entry.color, textShadow.isToggled());
