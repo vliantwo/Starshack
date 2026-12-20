@@ -16,9 +16,11 @@ public final class HudEditor extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        drawRect(0, 0, width, height, 0xA0000000);
+        drawRect(0, 0, width, height, 0xB5000000);
+        drawEditorGrid();
         HudRenderer.drawEditorPreview();
         NotificationManager.drawEditorPreview();
+
         drawHandle("MODULE LIST", HUD.posX, HUD.posY, 120, 44, Element.MODULES);
         drawHandle("INVENTORY", (float) HUD.starsInventoryX.getInput(), (float) HUD.starsInventoryY.getInput(),
                 HudRenderer.getInventoryWidth(), HudRenderer.getInventoryHeight(), Element.INVENTORY);
@@ -26,8 +28,25 @@ public final class HudEditor extends GuiScreen {
                 HudRenderer.getTargetsWidth(), HudRenderer.getTargetsHeight() + 13, Element.TARGETS);
         drawHandle("NOTIFICATION", NotificationManager.getEditorX(), NotificationManager.getEditorY(),
                 NotificationManager.getEditorWidth(), NotificationManager.getEditorHeight(), Element.NOTIFICATION);
-        StarsFonts.bold(18).drawString("STARSHACK HUD EDITOR", 12, 12, 0xFFFFFFFF, true);
-        StarsFonts.thin(16).drawString("Drag a highlighted panel. ESC closes the editor.", 12, 31, 0xFFB9BBBE, false);
+
+        net.minecraft.client.gui.Gui.drawRect(8, 8, 244, 48, 0xD910141C);
+        starshack.utility.RenderUtils.drawRoundedRectangle(8, 8, 244, 48, 6.0f, 0xD910141C);
+        StarsFonts.bold(18).drawString("STARSHACK  /  HUD EDITOR", 18, 14, 0xFFFFFFFF, true);
+        StarsFonts.thin(14).drawString("Drag panels to reposition", 18, 32, 0xFF9EADBF, false);
+
+        starshack.utility.RenderUtils.drawRoundedRectangle(width - 108, height - 30,
+                width - 8, height - 8, 5.0f, 0xD910141C);
+        StarsFonts.thin(14).drawCenteredString("ESC  CLOSE", width - 58, height - 23, 0xFFB9C8D8);
+        super.drawScreen(mouseX, mouseY, partialTicks);
+    }
+
+    private void drawEditorGrid() {
+        for (int x = 0; x < width; x += 24) {
+            drawRect(x, 0, x + 1, height, 0x12FFFFFF);
+        }
+        for (int y = 0; y < height; y += 24) {
+            drawRect(0, y, width, y + 1, 0x12FFFFFF);
+        }
     }
 
     @Override
@@ -90,9 +109,18 @@ public final class HudEditor extends GuiScreen {
     }
 
     private void drawHandle(String label, float x, float y, float elementWidth, float elementHeight, Element element) {
-        int color = dragged == element ? 0xFFFFFFFF : 0xFF8A8AFF;
-        drawRect((int) x - 2, (int) y - 2, (int) (x + elementWidth) + 2, (int) (y + elementHeight) + 2, color);
-        StarsFonts.thin(14).drawString(label, x + 3, y - 12, color, true);
+        int color = dragged == element ? 0xFF64D2FF : 0xFF0A84FF;
+        float left = x - 3.0f;
+        float top = y - 3.0f;
+        float right = x + elementWidth + 3.0f;
+        float bottom = y + elementHeight + 3.0f;
+        starshack.utility.RenderUtils.drawRoundedRectangle(left, top, right, bottom, 5.0f,
+                dragged == element ? 0x244FCBFF : 0x163F9FFF);
+        starshack.utility.RenderUtils.drawRoundedRectangle(left, top, right, top + 2.0f, 1.0f, color);
+        starshack.utility.RenderUtils.drawRoundedRectangle(left + 2.0f, top - 17.0f,
+                left + 2.0f + StarsFonts.thin(13).stringWidth(label) + 12.0f, top - 2.0f,
+                4.0f, 0xE5101722);
+        StarsFonts.thin(13).drawString(label, left + 8.0f, top - 13.0f, 0xFFF2F6FC, true);
     }
 
     private Element at(int mouseX, int mouseY) {
