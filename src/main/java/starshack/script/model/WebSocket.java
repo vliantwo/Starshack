@@ -2,7 +2,7 @@ package starshack.script.model;
 
 import starshack.script.Manager;
 import starshack.utility.NetworkTargetPolicy;
-import net.minecraft.client.Minecraft;
+import starshack.script.ScriptDefaults;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import org.java_websocket.drafts.Draft_6455;
@@ -165,9 +165,7 @@ public class WebSocket {
         if (!Manager.enableWebSockets.isToggled()) {
             return false;
         }
-        if (block && Minecraft.getMinecraft().isCallingFromMinecraftThread()) {
-            throw new IllegalStateException("Blocking WebSocket connect cannot run on the Minecraft thread; use connect(false).");
-        }
+        if (block) ScriptDefaults.assertScriptAsyncThread("WebSocket.connect(true)");
         synchronized (this) {
             if (connectStarted) return false;
             if (!reserveSlot()) return false;
@@ -285,9 +283,7 @@ public class WebSocket {
     }
 
     public void close(boolean block) {
-        if (block && Minecraft.getMinecraft().isCallingFromMinecraftThread()) {
-            throw new IllegalStateException("Blocking WebSocket close cannot run on the Minecraft thread; use close(false).");
-        }
+        if (block) ScriptDefaults.assertScriptAsyncThread("WebSocket.close(true)");
         if (!client.isOpen()) {
             connectionCancelled = true;
             try {
