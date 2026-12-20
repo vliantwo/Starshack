@@ -199,9 +199,10 @@ WebSocket callbacks (`onOpen`, `onMessage`, `onClose`, and `onError`) run on the
 WebSocket worker thread, not the Minecraft client thread. Do not call Minecraft-
 facing APIs directly from those callbacks; use `client.runOnMainThread(...)`
 when game state or GUI work is needed. Avoid `connect(true)` and `close(true)` on
-the Minecraft thread: blocking connect is limited to 10 seconds, while blocking
-close waits for the peer's close handshake. Use the non-blocking variants from
-game callbacks.
+the Minecraft thread: blocking connect allows up to 5 seconds for DNS policy
+validation and 10 seconds for the connection, while blocking close is forced shut
+after 5 seconds if the peer does not complete its close handshake. Use the
+non-blocking variants from game callbacks.
 
 The address check resolves hostnames and rejects a hostname if any returned
 address is local, private, or reserved. The underlying Java HTTP and WebSocket
@@ -227,9 +228,9 @@ Schedule game work with `client.runOnMainThread(() -> { ... })`; keep blocking
 I/O and other background work inside `client.async()`. Some non-game helpers
 (such as logging, sleeping, and runtime memory queries) remain usable from worker
 threads. Built-in HTTP text and image downloads are bounded to 5 MB, use connection
-and read timeouts, and enforce a 30-second total deadline. The legacy text download
-helper no longer transmits a hardware identifier; its old boolean parameter remains
-only for source compatibility. This is a targeted API guard, **not a complete thread-safety boundary**:
+and read timeouts, and enforce a 30-second total deadline. The image cache retains
+at most 128 images. The legacy text download helper no longer transmits a hardware
+identifier; its old boolean parameter remains only for source compatibility. This is a targeted API guard, **not a complete thread-safety boundary**:
 scripts may still access Java or Minecraft objects through other exposed paths,
 and event callbacks must be checked according to their actual dispatch thread.
 
