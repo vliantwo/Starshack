@@ -227,7 +227,8 @@ public class ScriptManager {
     }
 
     private void requestLocalScriptTrust(final File file, final String contents, final String sourceHash) {
-        if (!pendingTrustHashes.add(sourceHash)) {
+        final String pendingKey = file.getAbsolutePath() + ":" + sourceHash;
+        if (!pendingTrustHashes.add(pendingKey)) {
             return;
         }
 
@@ -237,7 +238,7 @@ public class ScriptManager {
             @Override
             public void confirmClicked(boolean accepted, int id) {
                 mc.displayGuiScreen(previousScreen);
-                pendingTrustHashes.remove(sourceHash);
+                pendingTrustHashes.remove(pendingKey);
                 if (!accepted) {
                     Utils.sendMessage("&eScript was not loaded: user declined trust confirmation.");
                     return;
@@ -251,7 +252,7 @@ public class ScriptManager {
                     }
                     File approval = new File(trustDirectory, sourceHash + ".approved");
                     if (!approval.exists()) {
-                        Files.write(approval.toPath(), ("Approved SHA-256: " + sourceHash + "\\n").getBytes(StandardCharsets.UTF_8));
+                        Files.write(approval.toPath(), ("Approved SHA-256: " + sourceHash + "\n").getBytes(StandardCharsets.UTF_8));
                     }
                 } catch (Exception ex) {
                     Utils.sendMessage("&cCould not save script approval; script was not loaded.");
@@ -265,8 +266,8 @@ public class ScriptManager {
                     ScriptDefaults.reloadModules();
                 }
             }
-        }, "Trust local script?", "This local script can execute Java code and control the game:\\n"
-                + displayName + "\\n\\nOnly trust scripts from sources you control or understand. "
+        }, "Trust local script?", "This local script can execute Java code and control the game:\n"
+                + displayName + "\n\nOnly trust scripts from sources you control or understand. "
                 + "Changing the file will require approval again.", 0));
     }
 
