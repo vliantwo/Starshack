@@ -1,5 +1,7 @@
 package starshack.script.model;
 
+import starshack.script.ScriptDefaults;
+
 import com.google.common.collect.Iterables;
 import com.mojang.authlib.properties.Property;
 import net.minecraft.client.Minecraft;
@@ -15,18 +17,22 @@ public class NetworkPlayer {
     private static HashMap<String, NetworkPlayer> cache = new HashMap<>();
 
     public NetworkPlayer(NetworkPlayerInfo playerInfo) {
+        ScriptDefaults.assertMinecraftThread("NetworkPlayer");
         this.playerInfo = playerInfo;
     }
 
     public String getCape() {
+        ScriptDefaults.assertMinecraftThread("NetworkPlayer");
         return playerInfo.getLocationCape().getResourcePath();
     }
 
     public String getDisplayName() {
+        ScriptDefaults.assertMinecraftThread("NetworkPlayer");
         return (this.playerInfo.getGameProfile() == Minecraft.getMinecraft().thePlayer.getGameProfile()) ? Minecraft.getMinecraft().thePlayer.getDisplayName().getUnformattedText() : ScorePlayerTeam.formatPlayerName(this.playerInfo.getPlayerTeam(), this.getName());
     }
 
     public String getName() {
+        ScriptDefaults.assertMinecraftThread("NetworkPlayer");
         if (playerInfo == null) {
             return "";
         }
@@ -34,6 +40,7 @@ public class NetworkPlayer {
     }
 
     public int getPing() {
+        ScriptDefaults.assertMinecraftThread("NetworkPlayer");
         if (playerInfo == null) {
             return 0;
         }
@@ -41,6 +48,7 @@ public class NetworkPlayer {
     }
 
     public String getSkinData() {
+        ScriptDefaults.assertMinecraftThread("NetworkPlayer");
         final Property texture = (Property) Iterables.getFirst(playerInfo.getGameProfile().getProperties().get("textures"), (Object) null);
         if (texture == null) {
             return null;
@@ -49,6 +57,7 @@ public class NetworkPlayer {
     }
 
     public String getUUID() {
+        ScriptDefaults.assertMinecraftThread("NetworkPlayer");
         if (playerInfo == null) {
             return "";
         }
@@ -56,6 +65,7 @@ public class NetworkPlayer {
     }
 
     public static NetworkPlayer convert(NetworkPlayerInfo networkPlayerInfo) {
+        ScriptDefaults.assertMinecraftThread("NetworkPlayer");
         if (networkPlayerInfo == null) {
             return null;
         }
@@ -70,6 +80,7 @@ public class NetworkPlayer {
     }
 
     public static void clearCache() {
+        ScriptDefaults.assertMinecraftThread("NetworkPlayer");
         cache.clear();
     }
 }
