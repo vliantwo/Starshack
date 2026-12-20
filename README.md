@@ -171,6 +171,17 @@ written to the console. This limits thread and queue growth; it does not impose 
 time limit on tasks that are already running, so scripts should keep background
 work short and responsive.
 
+Minecraft-facing script APIs for the player, world, inventory, network, input,
+GUI, and rendering now check that they are called on the Minecraft client thread.
+Calling these guarded APIs directly from a `client.async()` worker throws an
+`IllegalStateException` instead of touching game state from the wrong thread.
+Schedule game work with `client.runOnMainThread(() -> { ... })`; keep blocking
+I/O and other background work inside `client.async()`. Some non-game helpers
+(such as logging, sleeping, and runtime memory queries) remain usable from worker
+threads. This is a targeted API guard, **not a complete thread-safety boundary**:
+scripts may still access Java or Minecraft objects through other exposed paths,
+and event callbacks must be checked according to their actual dispatch thread.
+
 ## 📜 Legal & License
 
 StarShack is free software, licensed under the **GNU General Public License v3.0 (GPLv3)**.
