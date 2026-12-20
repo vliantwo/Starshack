@@ -6,14 +6,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 
 import java.awt.image.BufferedImage;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class Image {
-    private static HashMap<String, BufferedImage> imageCache = new HashMap<>();
+    private static final ConcurrentHashMap<String, BufferedImage> imageCache = new ConcurrentHashMap<>();
     public String url;
-    public BufferedImage bufferedImage;
-    public int height;
-    public int width;
+    public volatile BufferedImage bufferedImage;
+    public volatile int height;
+    public volatile int width;
     public int textureId;
     public boolean cached;
 
@@ -42,6 +42,7 @@ public class Image {
     }
 
     public float[] getDimensions() {
+        ScriptDefaults.assertMinecraftThread("Image.getDimensions");
         final int scaleFactor = new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor();
         return new float[]{this.width / scaleFactor, this.height / scaleFactor};
     }
