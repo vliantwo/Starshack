@@ -24,10 +24,17 @@ public class ScriptDiagnosticListener implements DiagnosticListener<JavaFileObje
             Utils.sendDebugMessage(" §7err: §c" + (indentIndex == -1 ? error : error.substring(0, indentIndex)));
             Utils.sendDebugMessage(" §7line: §c" + (diagnostic.getLineNumber() - ((JavaSourceFromString) diagnostic.getSource()).extraLines));
             String sourceContent = ((JavaSourceFromString) diagnostic.getSource()).getCharContent(true).toString();
-            int startPos = (int) diagnostic.getStartPosition();
-            int endPos = (int) diagnostic.getEndPosition();
+            long rawStart = diagnostic.getStartPosition();
+            long rawEnd = diagnostic.getEndPosition();
+            // Diagnostic.NOPOS (-1) is common for classpath/symbol diagnostics;
+            // guard it so an invalid substring does not hide the real compile error.
+            if (rawStart < 0 || rawEnd < rawStart || rawStart >= sourceContent.length()) {
+                return;
+            }
+            int startPos = (int) rawStart;
+            int endPos = (int) Math.min(rawEnd, sourceContent.length());
             int srcIndentIndex = sourceContent.indexOf("\n", startPos);
-            if (srcIndentIndex != -1) {
+            if (srcIndentIndex != -1 && srcIndentIndex < endPos) {
                 Utils.sendDebugMessage(" §7src: §c" + sourceContent.substring(startPos, srcIndentIndex));
             } else {
                 Utils.sendDebugMessage(" §7src: §c" + sourceContent.substring(startPos, endPos));

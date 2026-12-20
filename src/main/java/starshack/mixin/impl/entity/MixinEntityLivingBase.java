@@ -1,6 +1,5 @@
 package starshack.mixin.impl.entity;
 
-import com.google.common.collect.Maps;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -24,25 +23,20 @@ import starshack.module.ModuleManager;
 import starshack.module.impl.client.Settings;
 import starshack.utility.RotationUtils;
 
-import java.util.Map;
-
 @Mixin(EntityLivingBase.class)
 public abstract class MixinEntityLivingBase extends Entity {
     public MixinEntityLivingBase(World worldIn) {
         super(worldIn);
     }
 
-    private final Map<Integer, PotionEffect> activePotionsMap = Maps.newHashMap();
+    // 修复：这两个方法在 vanilla EntityLivingBase 中已有正确实现，直接 @Shadow 抽象方法即可。
+    // 原代码在此 mixin 内自建 activePotionsMap 并手动实现，导致与 vanilla 的 activePotionsMap 字段冲突，
+    // 且脚本/反 Debuff 读到的是一份永远为空的独立 Map。
+    @Shadow
+    public abstract PotionEffect getActivePotionEffect(Potion potionIn);
 
     @Shadow
-    public PotionEffect getActivePotionEffect(Potion potionIn) {
-        return this.activePotionsMap.get(Integer.valueOf(potionIn.id));
-    }
-
-    @Shadow
-    public boolean isPotionActive(Potion potionIn) {
-        return this.activePotionsMap.containsKey(Integer.valueOf(potionIn.id));
-    }
+    public abstract boolean isPotionActive(Potion potionIn);
 
     @Shadow
     public float rotationYawHead;

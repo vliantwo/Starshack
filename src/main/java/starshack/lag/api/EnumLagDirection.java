@@ -15,6 +15,8 @@ import java.util.function.Consumer;
 public enum EnumLagDirection implements IMinecraftInstance {
     INBOUND(
             packet -> {
+                // 断线后 getNetHandler() 可能为 null，直接丢弃该包
+                if (mc.getNetHandler() == null) return;
                 try {
                     ((Packet<INetHandlerPlayClient>) packet).processPacket(mc.getNetHandler());
                 } catch (final @NotNull ThreadQuickExitException ignored) {
@@ -26,7 +28,10 @@ public enum EnumLagDirection implements IMinecraftInstance {
     ),
     OUTBOUND(
             packet -> {
-                mc.getNetHandler().addToSendQueue(packet);
+                // 断线后 getNetHandler() 可能为 null，没有 null 检查会在游戏线程抛出未捕获 NPE
+                if (mc.getNetHandler() != null) {
+                    mc.getNetHandler().addToSendQueue(packet);
+                }
             }
     );
 

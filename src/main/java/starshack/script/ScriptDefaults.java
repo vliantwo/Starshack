@@ -6,6 +6,7 @@ import starshack.clickgui.components.impl.CategoryComponent;
 import starshack.clickgui.components.impl.ModuleComponent;
 import starshack.helper.RotationHelper;
 import starshack.mixin.impl.accessor.*;
+import starshack.mixin.interfaces.IMixinItemRenderer;
 import starshack.module.Module;
 import starshack.module.ModuleManager;
 import starshack.module.impl.combat.KillAura;
@@ -203,7 +204,7 @@ public class ScriptDefaults {
         }
 
         public static float getEquippedProgress() {
-            return ((IAccessorItemRenderer) mc.getItemRenderer()).getEquippedProgress();
+            return ((IMixinItemRenderer) mc.getItemRenderer()).getEquippedProgress();
         }
 
         public static void disconnect() {

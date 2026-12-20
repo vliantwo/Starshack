@@ -88,6 +88,11 @@ public class MixinItemRenderer implements IMixinItemRenderer {
     }
 
     @Override
+    public float getEquippedProgress() {
+        return equippedProgress;
+    }
+
+    @Override
     public boolean isRenderItemInUse() {
         return renderItemInUse;
     }

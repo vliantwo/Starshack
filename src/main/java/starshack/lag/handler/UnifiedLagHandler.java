@@ -44,8 +44,7 @@ public final class UnifiedLagHandler extends AbstractFastTrackProvider {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onSendPacket(final @NotNull SendPacketEvent event) {
         if (Minecraft.getMinecraft().getNetHandler() == null) {
-            queue.clear();
-            clearServerPositions();
+            clearQueue();
             return;
         }
 
@@ -72,8 +71,7 @@ public final class UnifiedLagHandler extends AbstractFastTrackProvider {
     @SubscribeEvent
     public void onReceivePacket(final @NotNull ReceivePacketEvent event) {
         if (Minecraft.getMinecraft().getNetHandler() == null) {
-            queue.clear();
-            clearServerPositions();
+            clearQueue();
             return;
         }
 
@@ -96,8 +94,7 @@ public final class UnifiedLagHandler extends AbstractFastTrackProvider {
     @SubscribeEvent
     public void onGameTick(final @NotNull GameTickEvent event) {
         if (Minecraft.getMinecraft().getNetHandler() == null) {
-            queue.clear();
-            clearServerPositions();
+            clearQueue();
             return;
         }
 
@@ -128,6 +125,13 @@ public final class UnifiedLagHandler extends AbstractFastTrackProvider {
                 movementPacket.getPositionY(),
                 movementPacket.getPositionZ()
         );
+    }
+
+    private void clearQueue() {
+        // 断线/取消时一并清空 fast-track 集合，否则身份强引用会导致 Packet 对象永久泄漏
+        packetFastTrack.clear();
+        queue.clear();
+        clearServerPositions();
     }
 
     private void clearServerPositions() {

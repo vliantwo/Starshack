@@ -7,6 +7,7 @@ import org.java_websocket.handshake.ServerHandshake;
 
 import java.net.URI;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 public class WebSocket {
     private final WebSocketClient client;
@@ -98,14 +99,18 @@ public class WebSocket {
         }
         if (block) {
             try {
-                return client.connectBlocking();
+                // 带超时的阻塞连接，避免无超时卡死调用线程（常为游戏线程）
+                return client.connectBlocking(10, TimeUnit.SECONDS);
             } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
                 throw new RuntimeException(e);
             }
         } else {
             client.connect();
+            // 1.6.0 无 isConnected/isConnecting：engine 在 connect() 内同步创建，
+            // isOpen()/isClosed() 初始均为 false；未关闭即“已发起且仍在握手/已连接”
+            return !client.isClosed();
         }
-        return true;
     }
 
     public void send(String message) {
@@ -117,6 +122,7 @@ public class WebSocket {
             try {
                 client.closeBlocking();
             } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
                 throw new RuntimeException(e);
             }
         } else {

@@ -41,6 +41,11 @@ public class PacketHandler {
                 newPacket = new S3A((S3APacketTabComplete) packet, (byte) 0);
             } else if (packet instanceof S23PacketBlockChange) {
                 newPacket = new S23((S23PacketBlockChange) packet, (byte) 0);
+            } else if (packet instanceof S14PacketEntity) {
+                // S15/S16/S17 are subclasses of S14PacketEntity. getConstructor()
+                // below requires an exact parameter type and would fail for them,
+                // degrading every entity-movement packet to a fieldless SPacket.
+                newPacket = new S14((S14PacketEntity) packet);
             } else {
                 try {
                     newPacket = asClass.getConstructor(packet.getClass()).newInstance(packet);
@@ -55,6 +60,9 @@ public class PacketHandler {
     }
 
     public static Packet convertCPacket(CPacket cPacket) {
+        if (cPacket == null || cPacket.packet == null) {
+            return null;
+        }
         try {
             if (cPacket instanceof C0A) {
                 return new C0APacketAnimation();
@@ -91,9 +99,6 @@ public class PacketHandler {
             } else {
                 return null;
             }
-        }
-        if (cPacket == null && cPacket.packet == null) {
-            return null;
         }
         return cPacket.packet;
     }

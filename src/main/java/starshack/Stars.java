@@ -98,7 +98,8 @@ public class Stars {
         MinecraftForge.EVENT_BUS.register(new DebugHelper());
         MinecraftForge.EVENT_BUS.register(new MouseHelper());
         MinecraftForge.EVENT_BUS.register(RotationHelper.get());
-        MinecraftForge.EVENT_BUS.register(new KeyStrokeRenderer());
+        keyStrokeRenderer = new KeyStrokeRenderer();
+        MinecraftForge.EVENT_BUS.register(keyStrokeRenderer);
         MinecraftForge.EVENT_BUS.register(new PingHelper());
         MinecraftForge.EVENT_BUS.register(packetsHandler = new PacketsHandler());
         MinecraftForge.EVENT_BUS.register(new ModuleUtils());
@@ -110,7 +111,6 @@ public class Stars {
         moduleManager.register();
         MinecraftForge.EVENT_BUS.register(new BlockHighlightSharedHandler());
         scriptManager = new ScriptManager();
-        keyStrokeRenderer = new KeyStrokeRenderer();
         clickGui = new StarsClickGui();
         profileManager = new ProfileManager();
         ScriptDefaults.reloadModules();

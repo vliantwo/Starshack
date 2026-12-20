@@ -41,7 +41,6 @@ public class Script {
                 return false;
             }
             final ScriptDiagnosticListener bp = new ScriptDiagnosticListener();
-            final StandardJavaFileManager fileManager = Stars.scriptManager.compiler.getStandardFileManager(bp, null, null);
             final ArrayList<String> compilationOptions = new ArrayList<>();
             compilationOptions.add("-d");
             compilationOptions.add(Stars.scriptManager.COMPILED_DIR);
@@ -55,22 +54,23 @@ public class Script {
                 }
                 compilationOptions.add(s);
             }
-            boolean success = Stars.scriptManager.compiler.getTask(null, fileManager, bp, compilationOptions, null, Arrays.asList(new JavaSourceFromString(this.scriptName, this.codeStr, this.STARTING_LINE))).call();
-            if (!success) {
-                this.error = true;
-                return false;
-            }
-            try {
-                final SecureClassLoader secureClassLoader = new SecureClassLoader(new URL[]{file.toURI().toURL()}, Launch.classLoader);
-                this.clazz = secureClassLoader.loadClass(this.scriptName);
-                this.instance = this.clazz.newInstance();
-                secureClassLoader.close();
-                fileManager.close();
-            } catch (Throwable e) {
-                e.printStackTrace();
-                Utils.sendMessage("&7Script &b" + Utils.extractFileName(this.name) + " &7blocked, &cunsafe code&7 detected!");
-                this.error = true;
-                return false;
+            // Both resources are closed on every exit path (compile failure,
+            // unsafe-code rejection, or unexpected exception).
+            try (StandardJavaFileManager fileManager = Stars.scriptManager.compiler.getStandardFileManager(bp, null, null)) {
+                boolean success = Stars.scriptManager.compiler.getTask(null, fileManager, bp, compilationOptions, null, Arrays.asList(new JavaSourceFromString(this.scriptName, this.codeStr, this.STARTING_LINE))).call();
+                if (!success) {
+                    this.error = true;
+                    return false;
+                }
+                try (SecureClassLoader secureClassLoader = new SecureClassLoader(new URL[]{file.toURI().toURL()}, Launch.classLoader)) {
+                    this.clazz = secureClassLoader.loadClass(this.scriptName);
+                    this.instance = this.clazz.newInstance();
+                } catch (Throwable e) {
+                    e.printStackTrace();
+                    Utils.sendMessage("&7Script &b" + Utils.extractFileName(this.name) + " &7blocked, &cunsafe code&7 detected!");
+                    this.error = true;
+                    return false;
+                }
             }
             return true;
         } catch (Exception ex) {

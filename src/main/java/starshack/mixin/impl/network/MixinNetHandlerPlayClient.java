@@ -18,12 +18,16 @@ public class MixinNetHandlerPlayClient {
 
     @Inject(method = "handlePlayerPosLook", at = @At("HEAD"))
     public void handlePlayerPosLookPre(S08PacketPlayerPosLook packetIn, CallbackInfo ci) {
-        ModuleManager.noRotate.handlePlayerPosLookPre();
+        if (ModuleManager.noRotate != null) {
+            ModuleManager.noRotate.handlePlayerPosLookPre();
+        }
     }
 
     @Inject(method = "handlePlayerPosLook", at = @At("RETURN"))
     public void handlePlayerPosLook(S08PacketPlayerPosLook packetIn, CallbackInfo ci) {
-        ModuleManager.noRotate.handlePlayerPosLook(packetIn);
+        if (ModuleManager.noRotate != null) {
+            ModuleManager.noRotate.handlePlayerPosLook(packetIn);
+        }
     }
 
     @Inject(method = "handleEntityVelocity", at = @At("HEAD"), cancellable = true)

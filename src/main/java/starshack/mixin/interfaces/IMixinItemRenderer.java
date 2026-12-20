@@ -5,6 +5,8 @@ public interface IMixinItemRenderer {
 
     void setCancelReset(boolean reset);
 
+    float getEquippedProgress();
+
     boolean isRenderItemInUse();
 
     void setRenderItemInUse(boolean renderItemInUse);

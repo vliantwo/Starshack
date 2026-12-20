@@ -105,7 +105,7 @@ public class Module {
         DEFAULT_ALIASES.put("damagetags", new String[]{"dmgtags", "dmg"});
         DEFAULT_ALIASES.put("breakprogress", new String[]{"brkprogress", "break"});
         DEFAULT_ALIASES.put("hitparticles", new String[]{"particles", "hitfx"});
-        DEFAULT_ALIASES.put("tnntimer", new String[]{"tnt", "countdown"});
+        DEFAULT_ALIASES.put("tnttimer", new String[]{"tnt", "countdown"});
         DEFAULT_ALIASES.put("trajectories", new String[]{"traj", "path"});
         DEFAULT_ALIASES.put("itemphysics", new String[]{"physics"});
         DEFAULT_ALIASES.put("saturation", new String[]{"sat"});
@@ -117,7 +117,7 @@ public class Module {
         DEFAULT_ALIASES.put("freelook", new String[]{"fl", "freecam"});
         DEFAULT_ALIASES.put("holdlook", new String[]{"hold"});
         DEFAULT_ALIASES.put("blockoverlay", new String[]{"overlay"});
-        DEFAULT_ALIASES.put("hudedit", new String[]{"hudedit", "editor"});
+        DEFAULT_ALIASES.put("hud", new String[]{"hudedit", "editor"});
         // world
         DEFAULT_ALIASES.put("antibot", new String[]{"botfilter", "nobot"});
         DEFAULT_ALIASES.put("weather", new String[]{"rain", "clear"});

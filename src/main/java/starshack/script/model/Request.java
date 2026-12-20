@@ -12,6 +12,9 @@ import java.util.List;
 import java.util.Map;
 
 public class Request {
+    /** 响应体最大字符数，防止恶意/超大响应耗尽内存 */
+    private static final int MAX_RESPONSE_CHARS = 5 * 1024 * 1024;
+
     public String method;
     public String url;
     public List<String[]> headers;
@@ -88,23 +91,13 @@ public class Request {
             }
 
             String contents = "";
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream()))) {
-                StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = br.readLine()) != null) {
-                    sb.append(line);
-                }
-                contents = sb.toString();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream(), StandardCharsets.UTF_8))) {
+                contents = readBounded(br);
             } catch (IOException er1) {
                 InputStream es = con.getErrorStream();
                 if (es != null) {
-                    try (BufferedReader br = new BufferedReader(new InputStreamReader(es))) {
-                        StringBuilder sb = new StringBuilder();
-                        String line;
-                        while ((line = br.readLine()) != null) {
-                            sb.append(line);
-                        }
-                        contents = sb.toString();
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(es, StandardCharsets.UTF_8))) {
+                        contents = readBounded(br);
                     }
                 }
             }
@@ -127,6 +120,19 @@ public class Request {
             }
         }
         return null;
+    }
+
+    /** 读取响应体，超过上限即中止，避免无上限缓冲导致 OOM */
+    private static String readBounded(BufferedReader br) throws IOException {
+        StringBuilder sb = new StringBuilder();
+        String line;
+        while ((line = br.readLine()) != null) {
+            if (sb.length() + line.length() > MAX_RESPONSE_CHARS) {
+                throw new IOException("HTTP response exceeds " + MAX_RESPONSE_CHARS + " characters");
+            }
+            sb.append(line);
+        }
+        return sb.toString();
     }
 
     @Override

@@ -11,11 +11,17 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class NetworkUtils {
     public static String API_KEY = "";
+
+    /** 文本响应最大字符数，防止超大响应耗尽内存 */
+    private static final int MAX_TEXT_CHARS = 5 * 1024 * 1024;
+    /** 重定向 / 图片 URL 跳转的最大次数，防止循环跳转卡死调用方 */
+    private static final int MAX_REDIRECTS = 10;
 
     private static final Pattern OGP_IMAGE_REGEX = Pattern.compile("<meta property=\"(?:og:image|twitter:image)\" content=\"(?<url>.+?)\".*?/?>");
     private static final Pattern IMG_TAG_REGEX = Pattern.compile("<img.*?src=\"(?<url>.+?)\".*?>");
@@ -55,7 +61,7 @@ public class NetworkUtils {
     public static String getTextFromConnection(HttpURLConnection connection, boolean appendIndent) {
         if (connection != null) {
             try {
-                BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
+                BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8));
 
                 String result;
                 try {
@@ -63,6 +69,9 @@ public class NetworkUtils {
 
                     String input;
                     while ((input = bufferedReader.readLine()) != null) {
+                        if (stringBuilder.length() + input.length() > MAX_TEXT_CHARS) {
+                            return "";
+                        }
                         stringBuilder.append(input + (appendIndent ? "\n" : ""));
                     }
 
@@ -87,7 +96,9 @@ public class NetworkUtils {
             URL url = new URL(urlString);
             HttpURLConnection connection;
 
-            while (true) {
+            int redirects = 0;
+            while (redirects < MAX_REDIRECTS) {
+                redirects++;
                 connection = (HttpURLConnection) url.openConnection();
                 connection.setRequestMethod("GET");
                 connection.setUseCaches(true);
@@ -121,7 +132,11 @@ public class NetworkUtils {
                 }
 
                 try (InputStream inputStream = connection.getInputStream()) {
-                    String body = IOUtils.toString(inputStream, "UTF-8");
+                    String body = IOUtils.toString(inputStream, StandardCharsets.UTF_8);
+                    if (body.length() > MAX_TEXT_CHARS) {
+                        connection.disconnect();
+                        return null;
+                    }
                     String imageURL = "";
 
                     Matcher matcher = OGP_IMAGE_REGEX.matcher(body);

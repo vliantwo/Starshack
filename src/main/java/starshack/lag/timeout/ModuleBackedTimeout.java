@@ -8,7 +8,7 @@ public final class ModuleBackedTimeout extends AbstractTimeout {
 
     private final @NotNull Module module;
     private final @Nullable AbstractTimeout secondaryTimeout;
-    private boolean hasModuleDisabled = false;
+    private volatile boolean hasModuleDisabled = false;
 
     public ModuleBackedTimeout(final @NotNull Module module, final @Nullable AbstractTimeout secondaryTimeout) {
         this.module = module;

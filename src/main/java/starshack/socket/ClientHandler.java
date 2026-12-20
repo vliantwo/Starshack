@@ -5,6 +5,7 @@ import starshack.module.Module;
 import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 单个外部 GUI 连接的处理线程。
@@ -15,7 +16,7 @@ public class ClientHandler implements Runnable {
     private final Socket socket;
     private final PrintWriter out;
     private final BufferedReader in;
-    private volatile boolean closed = false;
+    private final AtomicBoolean closed = new AtomicBoolean(false);
 
     public ClientHandler(Socket socket) throws IOException {
         this.socket = socket;
@@ -27,7 +28,7 @@ public class ClientHandler implements Runnable {
     public void run() {
         try {
             String line;
-            while (!closed && (line = in.readLine()) != null) {
+            while (!closed.get() && (line = in.readLine()) != null) {
                 SocketBridge.handleCommand(this, line);
             }
         } catch (IOException ignored) {
@@ -37,7 +38,7 @@ public class ClientHandler implements Runnable {
     }
 
     public void send(String msg) {
-        if (closed || out == null) return;
+        if (closed.get() || out == null) return;
         synchronized (out) {
             out.println(msg);
         }
@@ -53,8 +54,8 @@ public class ClientHandler implements Runnable {
     }
 
     public void close() {
-        if (closed) return;
-        closed = true;
+        // 原子切换，保证 run() 的 finally 与 stop() 并发调用时只有一方执行清理
+        if (!closed.compareAndSet(false, true)) return;
         boolean removed = SocketBridge.CLIENTS.remove(this);
         try {
             socket.close();
@@ -67,6 +68,6 @@ public class ClientHandler implements Runnable {
     }
 
     public boolean isClosed() {
-        return closed;
+        return closed.get();
     }
 }

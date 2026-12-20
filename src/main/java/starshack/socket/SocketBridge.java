@@ -1,5 +1,6 @@
 package starshack.socket;
 
+import net.minecraft.client.Minecraft;
 import starshack.Stars;
 import starshack.module.Module;
 import starshack.module.setting.impl.SliderSetting;
@@ -33,6 +34,8 @@ public class SocketBridge {
     public static boolean selfDestructOnDisconnect = true;
     private static ServerSocket serverSocket;
     private static volatile boolean running = false;
+    private static final Object LIFECYCLE_LOCK = new Object();
+    private static volatile Thread acceptorThread;
     private static int port = 25575;
 
     public static int getPort() {
@@ -42,46 +45,76 @@ public class SocketBridge {
     // ==================== 生命周期 ====================
 
     public static void start(int port) {
-        SocketBridge.port = port;
-        if (running) return;
-        running = true;
-
-        Thread acceptor = new Thread(() -> {
+        synchronized (LIFECYCLE_LOCK) {
+            if (running) return;
+            SocketBridge.port = port;
+            // 先绑定端口，再置 running：避免 stop() 在绑定前介入导致端口泄漏
+            final ServerSocket bound;
             try {
-                serverSocket = new ServerSocket(SocketBridge.port, 50, InetAddress.getByName("127.0.0.1"));
-                System.out.println("[SocketBridge] Listening on 127.0.0.1:" + SocketBridge.getPort());
-                while (running) {
-                    java.net.Socket client;
-                    try {
-                        client = serverSocket.accept();
-                    } catch (IOException se) {
-                        break; // stop() 关闭了 serverSocket
-                    }
-                    client.setTcpNoDelay(true);
-                    ClientHandler handler = new ClientHandler(client);
-                    CLIENTS.add(handler);
-                    new Thread(handler, "SocketBridge-Client").start();
-                    System.out.println("[SocketBridge] GUI connected: " + client.getInetAddress());
-                    handler.sendFullState();
-                }
+                bound = new ServerSocket(port, 50, InetAddress.getByName("127.0.0.1"));
             } catch (IOException e) {
-                if (running) System.err.println("[SocketBridge] acceptor error: " + e.getMessage());
+                System.err.println("[SocketBridge] failed to bind 127.0.0.1:" + port + ": " + e.getMessage());
+                return;
             }
-        }, "SocketBridge-Acceptor");
-        acceptor.setDaemon(true);
-        acceptor.start();
+            serverSocket = bound;
+            running = true;
+
+            Thread acceptor = new Thread(() -> {
+                try {
+                    System.out.println("[SocketBridge] Listening on 127.0.0.1:" + SocketBridge.getPort());
+                    while (running) {
+                        java.net.Socket client;
+                        try {
+                            client = bound.accept();
+                        } catch (IOException se) {
+                            break; // stop() 关闭了 serverSocket
+                        }
+                        client.setTcpNoDelay(true);
+                        ClientHandler handler = new ClientHandler(client);
+                        CLIENTS.add(handler);
+                        new Thread(handler, "SocketBridge-Client").start();
+                        System.out.println("[SocketBridge] GUI connected: " + client.getInetAddress());
+                        handler.sendFullState();
+                    }
+                } catch (IOException e) {
+                    if (running) System.err.println("[SocketBridge] acceptor error: " + e.getMessage());
+                } finally {
+                    try {
+                        bound.close();
+                    } catch (IOException ignored) {
+                    }
+                }
+            }, "SocketBridge-Acceptor");
+            acceptor.setDaemon(true);
+            acceptorThread = acceptor;
+            acceptor.start();
+        }
     }
 
     public static void stop() {
-        running = false;
-        try {
-            if (serverSocket != null) serverSocket.close();
-        } catch (IOException ignored) {
+        final Thread acceptor;
+        synchronized (LIFECYCLE_LOCK) {
+            if (!running && serverSocket == null) return;
+            running = false;
+            acceptor = acceptorThread;
+            try {
+                if (serverSocket != null) serverSocket.close();
+            } catch (IOException ignored) {
+            }
+            serverSocket = null;
         }
         for (ClientHandler c : new ArrayList<>(CLIENTS)) {
             c.close();
         }
         CLIENTS.clear();
+        // 等待 acceptor 退出，确保端口已释放后再返回
+        if (acceptor != null && acceptor != Thread.currentThread()) {
+            try {
+                acceptor.join(2000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         System.out.println("[SocketBridge] stopped");
     }
 
@@ -120,6 +153,18 @@ public class SocketBridge {
 
     // ==================== 指令处理 ====================
 
+    /**
+     * 将涉及模块状态的读写派发到游戏主线程执行，避免 socket 线程与 tick/渲染线程并发修改模块与设置。
+     */
+    private static void runOnGameThread(Runnable task) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc != null) {
+            mc.addScheduledTask(task);
+        } else {
+            task.run();
+        }
+    }
+
     static void handleCommand(ClientHandler sender, String raw) {
         raw = raw == null ? "" : raw.trim();
         if (raw.isEmpty()) return;
@@ -136,10 +181,13 @@ public class SocketBridge {
                     sender.send("ERROR usage: SET_MODULE <name> <true|false>");
                     return;
                 }
-                boolean on = Boolean.parseBoolean(parts[2]);
-                setModuleState(parts[1], on);
-                sender.send("OK STATE " + parts[1] + " " + on);
-                broadcast("STATE " + parts[1] + " " + on);
+                final String name = parts[1];
+                final boolean on = Boolean.parseBoolean(parts[2]);
+                runOnGameThread(() -> {
+                    setModuleState(name, on);
+                    sender.send("OK STATE " + name + " " + on);
+                    broadcast("STATE " + name + " " + on);
+                });
                 break;
             }
 
@@ -148,23 +196,32 @@ public class SocketBridge {
                     sender.send("ERROR usage: SET_PARAM <module> <param> <value>");
                     return;
                 }
-                setModuleParam(parts[1], parts[2], parts[3]);
-                sender.send("OK PARAM " + parts[1] + " " + parts[2] + " " + parts[3]);
-                broadcast("PARAM " + parts[1] + " " + parts[2] + " " + parts[3]);
+                final String module = parts[1];
+                final String param = parts[2];
+                final String value = parts[3];
+                runOnGameThread(() -> {
+                    setModuleParam(module, param, value);
+                    sender.send("OK PARAM " + module + " " + param + " " + value);
+                    broadcast("PARAM " + module + " " + param + " " + value);
+                });
                 break;
             }
 
             case "GET_STATE": {
-                for (Module m : getModules()) {
-                    sender.send("STATE " + getModuleName(m) + " " + isEnabled(m));
-                }
+                runOnGameThread(() -> {
+                    for (Module m : getModules()) {
+                        sender.send("STATE " + getModuleName(m) + " " + isEnabled(m));
+                    }
+                });
                 break;
             }
 
             case "LIST_MODULES": {
-                for (Module m : getModules()) {
-                    sender.send("MODULE " + getModuleName(m) + " " + isEnabled(m));
-                }
+                runOnGameThread(() -> {
+                    for (Module m : getModules()) {
+                        sender.send("MODULE " + getModuleName(m) + " " + isEnabled(m));
+                    }
+                });
                 break;
             }
 
@@ -376,12 +433,14 @@ public class SocketBridge {
     static void selfDestruct() {
         if (!selfDestructOnDisconnect) return;
         System.out.println("[SocketBridge] All GUIs disconnected -> self destruct");
-        for (Module m : getModules()) {
-            String n = getModuleName(m);
-            if (n != null && externallyEnabled.contains(n.toLowerCase()) && isEnabled(m)) {
-                setModuleState(n, false);
+        runOnGameThread(() -> {
+            for (Module m : getModules()) {
+                String n = getModuleName(m);
+                if (n != null && externallyEnabled.contains(n.toLowerCase()) && isEnabled(m)) {
+                    setModuleState(n, false);
+                }
             }
-        }
-        externallyEnabled.clear();
+            externallyEnabled.clear();
+        });
     }
 }
