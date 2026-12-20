@@ -13,6 +13,14 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -23,6 +31,17 @@ public class WebSocket {
     private static final long SEND_WINDOW_MS = 10000L;
     private static final int MAX_SENDS_PER_WINDOW = 20;
     private static final AtomicInteger ACTIVE_CONNECTIONS = new AtomicInteger();
+    private static final AtomicInteger CONNECT_THREAD_NUMBER = new AtomicInteger();
+    private static final ThreadPoolExecutor CONNECT_EXECUTOR = new ThreadPoolExecutor(
+            2, 2, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<Runnable>(2),
+            new ThreadFactory() {
+                @Override
+                public Thread newThread(Runnable runnable) {
+                    Thread thread = new Thread(runnable, "StarShack-WebSocketConnect-" + CONNECT_THREAD_NUMBER.incrementAndGet());
+                    thread.setDaemon(true);
+                    return thread;
+                }
+            }, new ThreadPoolExecutor.AbortPolicy());
     private static final ScheduledExecutorService CONNECT_TIMEOUT_EXECUTOR =
             Executors.newSingleThreadScheduledExecutor(runnable -> {
                 Thread thread = new Thread(runnable, "StarShack-WebSocketTimeout");
@@ -31,22 +50,26 @@ public class WebSocket {
             });
 
     private final WebSocketClient client;
+    private final String serverUri;
     private volatile boolean slotReserved;
+    private volatile boolean connectionCancelled;
     private boolean connectStarted;
     private boolean everOpened;
     private long sendWindowStart;
     private int sendsInWindow;
 
     public WebSocket(String serverURI) {
+        this.serverUri = serverURI;
         this.client = createWebSocketClient(serverURI, null);
     }
 
     public WebSocket(String serverUri, Map<String, String> httpHeaders) {
+        this.serverUri = serverUri;
         this.client = createWebSocketClient(serverUri, httpHeaders);
     }
 
     private WebSocketClient createWebSocketClient(String serverUri, Map<String, String> httpHeaders) {
-        final URI target = NetworkTargetPolicy.validate(serverUri, "wss");
+        final URI target = NetworkTargetPolicy.validateSyntax(serverUri, "wss");
         Map<String, String> safeHeaders = null;
         if (httpHeaders != null) {
             if (httpHeaders.size() > 32) throw new IllegalArgumentException("Too many WebSocket headers.");
@@ -140,17 +163,40 @@ public class WebSocket {
         }
         synchronized (this) {
             if (connectStarted) return false;
-            if (!reserveSlot()) {
-                return false;
-            }
+            if (!reserveSlot()) return false;
             connectStarted = true;
+            connectionCancelled = false;
         }
+
         if (block) {
+            Future<?> validation = null;
             try {
+                validation = CONNECT_EXECUTOR.submit(new Runnable() {
+                    @Override
+                    public void run() {
+                        NetworkTargetPolicy.validate(serverUri, "wss");
+                    }
+                });
+                validation.get(5, TimeUnit.SECONDS);
+                if (connectionCancelled) {
+                    releaseSlot();
+                    return false;
+                }
                 boolean connected = client.connectBlocking(10, TimeUnit.SECONDS);
                 if (!connected) releaseSlot();
                 return connected;
+            } catch (TimeoutException ex) {
+                if (validation != null) validation.cancel(true);
+                releaseSlot();
+                onError(new IllegalStateException("WebSocket host validation timed out."));
+                return false;
+            } catch (ExecutionException ex) {
+                releaseSlot();
+                Throwable cause = ex.getCause();
+                if (cause instanceof RuntimeException) throw (RuntimeException) cause;
+                throw new RuntimeException(cause);
             } catch (InterruptedException ex) {
+                if (validation != null) validation.cancel(true);
                 releaseSlot();
                 Thread.currentThread().interrupt();
                 throw new RuntimeException(ex);
@@ -159,24 +205,43 @@ public class WebSocket {
                 throw ex;
             }
         }
-        try {
-            client.connect();
-            CONNECT_TIMEOUT_EXECUTOR.schedule(new Runnable() {
-                @Override
-                public void run() {
-                    synchronized (WebSocket.this) {
-                        if (!everOpened && !client.isOpen()) {
-                            try {
-                                client.closeConnection(1000, "Connection timed out");
-                            } finally {
-                                releaseSlot();
-                            }
+
+        final ScheduledFuture<?> timeoutTask = CONNECT_TIMEOUT_EXECUTOR.schedule(new Runnable() {
+            @Override
+            public void run() {
+                synchronized (WebSocket.this) {
+                    if (!everOpened && !client.isOpen()) {
+                        connectionCancelled = true;
+                        try {
+                            client.closeConnection(1000, "Connection timed out");
+                        } finally {
+                            releaseSlot();
                         }
                     }
                 }
-            }, 15, TimeUnit.SECONDS);
-            return !client.isClosed();
-        } catch (RuntimeException ex) {
+            }
+        }, 15, TimeUnit.SECONDS);
+
+        try {
+            CONNECT_EXECUTOR.execute(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        NetworkTargetPolicy.validate(serverUri, "wss");
+                        if (connectionCancelled) {
+                            releaseSlot();
+                            return;
+                        }
+                        client.connect();
+                    } catch (Exception ex) {
+                        releaseSlot();
+                        WebSocket.this.onError(ex);
+                    }
+                }
+            });
+            return true;
+        } catch (RejectedExecutionException ex) {
+            timeoutTask.cancel(false);
             releaseSlot();
             throw ex;
         }
@@ -200,6 +265,15 @@ public class WebSocket {
     public void close(boolean block) {
         if (block && Minecraft.getMinecraft().isCallingFromMinecraftThread()) {
             throw new IllegalStateException("Blocking WebSocket close cannot run on the Minecraft thread; use close(false).");
+        }
+        if (!client.isOpen()) {
+            connectionCancelled = true;
+            try {
+                client.closeConnection(1000, "Connection cancelled");
+            } finally {
+                releaseSlot();
+            }
+            return;
         }
         if (block) {
             try {
