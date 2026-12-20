@@ -9,16 +9,53 @@ import java.awt.image.BufferedImage;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Iterator;
 
 public class Image {
     private static final int MAX_CACHED_IMAGES = 128;
+    private static final long MAX_CACHED_IMAGE_PIXELS = 32L * 1024L * 1024L;
     private static final Map<String, BufferedImage> imageCache =
-            Collections.synchronizedMap(new LinkedHashMap<String, BufferedImage>(16, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> eldest) {
-                    return size() > MAX_CACHED_IMAGES;
-                }
-            });
+            Collections.synchronizedMap(new BoundedImageCache());
+
+    private static final class BoundedImageCache extends LinkedHashMap<String, BufferedImage> {
+        private long cachedPixels;
+
+        BoundedImageCache() {
+            super(16, 0.75f, true);
+        }
+
+        @Override
+        public BufferedImage put(String key, BufferedImage value) {
+            BufferedImage previous = super.put(key, value);
+            if (previous != null) cachedPixels -= pixels(previous);
+            cachedPixels += pixels(value);
+            while (size() > MAX_CACHED_IMAGES || cachedPixels > MAX_CACHED_IMAGE_PIXELS) {
+                Iterator<Map.Entry<String, BufferedImage>> iterator = entrySet().iterator();
+                if (!iterator.hasNext()) break;
+                Map.Entry<String, BufferedImage> eldest = iterator.next();
+                cachedPixels -= pixels(eldest.getValue());
+                iterator.remove();
+            }
+            return previous;
+        }
+
+        @Override
+        public BufferedImage remove(Object key) {
+            BufferedImage previous = super.remove(key);
+            if (previous != null) cachedPixels -= pixels(previous);
+            return previous;
+        }
+
+        @Override
+        public void clear() {
+            super.clear();
+            cachedPixels = 0;
+        }
+
+        private static long pixels(BufferedImage image) {
+            return (long) image.getWidth() * (long) image.getHeight();
+        }
+    }
     public String url;
     public volatile BufferedImage bufferedImage;
     public volatile int height;
