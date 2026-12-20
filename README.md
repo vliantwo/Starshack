@@ -152,6 +152,12 @@ reach capabilities through APIs and objects already available to them. Only run
 scripts from sources you trust. Do not use the class loader as a security
 boundary for untrusted scripts.
 
+Remote `load - "https://..."` script sources now require an in-game confirmation
+before StarShack downloads and executes them. Remote script URLs must use HTTPS;
+redirects to non-HTTPS URLs are rejected, and downloads have time and response-size
+limits. Declining the prompt leaves the remote source unexecuted. Confirmation is
+not a sandbox: approve a remote script only when you trust its author and contents.
+
 ## 📜 Legal & License
 
 StarShack is free software, licensed under the **GNU General Public License v3.0 (GPLv3)**.
