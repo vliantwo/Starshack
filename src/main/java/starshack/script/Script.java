@@ -83,7 +83,7 @@ public class Script {
         }
     }
 
-    public int getBoolean(final String s, final Object... array) {
+    public synchronized int getBoolean(final String s, final Object... array) {
         if (this.clazz == null || this.instance == null) {
             return -1;
         }
@@ -126,7 +126,7 @@ public class Script {
         return -1;
     }
 
-    public Float[] getFloatArray(String methodName, Object... args) {
+    public synchronized Float[] getFloatArray(String methodName, Object... args) {
         if (this.clazz == null || this.instance == null) {
             return null;
         }
@@ -194,7 +194,7 @@ public class Script {
         STARTING_LINE += 4;
     }
 
-    public boolean invoke(final String s, final Object... array) {
+    public synchronized boolean invoke(final String s, final Object... array) {
         if (this.clazz == null || this.instance == null) {
             return false;
         }
