@@ -58,6 +58,60 @@ public class NetworkUtils {
         return contents;
     }
 
+    /**
+     * Downloads script text over HTTPS only. Redirects are followed manually so a
+     * remote server cannot downgrade the script request to plain HTTP.
+     */
+    public static String getTextFromHTTPSURL(String rawUrl, boolean appendNewline) {
+        HttpURLConnection connection = null;
+        try {
+            URL url = new URL(rawUrl);
+            for (int redirects = 0; redirects <= 5; redirects++) {
+                if (!"https".equalsIgnoreCase(url.getProtocol()) || url.getHost().isEmpty()) {
+                    return "";
+                }
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setInstanceFollowRedirects(false);
+                connection.setConnectTimeout(5000);
+                connection.setReadTimeout(10000);
+                int status = connection.getResponseCode();
+                if (status >= 300 && status < 400) {
+                    String location = connection.getHeaderField("Location");
+                    connection.disconnect();
+                    connection = null;
+                    if (location == null || location.isEmpty() || redirects == 5) {
+                        return "";
+                    }
+                    url = new URL(url, location);
+                    continue;
+                }
+                if (status < 200 || status >= 300) {
+                    return "";
+                }
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                    StringBuilder body = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        int extraLength = line.length() + (appendNewline ? 1 : 0);
+                        if (body.length() + extraLength > MAX_TEXT_CHARS) {
+                            return "";
+                        }
+                        body.append(line);
+                        if (appendNewline) {
+                            body.append('\\n');
+                        }
+                    }
+                    return body.toString();
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+        return "";
+    }
     public static String getTextFromConnection(HttpURLConnection connection, boolean appendIndent) {
         if (connection != null) {
             try {
