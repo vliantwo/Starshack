@@ -152,6 +152,10 @@ public class ScriptManager {
                         }
                         if (parseFile(scriptFile)) {
                             loadedHashes.put(scriptFile.getName(), hash);
+                        } else if (!pendingTrustHashes.isEmpty()) {
+                            // Pause discovery while the user reviews this script.
+                            // The confirmation callback resumes loading afterwards.
+                            break;
                         }
                     }
                 }
@@ -260,10 +264,18 @@ public class ScriptManager {
                     return;
                 }
 
+                boolean containsRemoteDirective = false;
+                for (String line : Utils.getTopLevelLines(contents)) {
+                    if (line.startsWith("load - \"") && line.endsWith("\"")) {
+                        containsRemoteDirective = true;
+                        break;
+                    }
+                }
                 if (processScriptContents(file, contents)) {
                     loadedHashes.put(file.getName(), sourceHash);
-                    refreshScriptModules();
-                    ScriptDefaults.reloadModules();
+                }
+                if (!containsRemoteDirective) {
+                    loadScripts();
                 }
             }
         }, "Trust local script?", "This local script can execute Java code and control the game:\n"
