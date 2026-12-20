@@ -156,21 +156,22 @@ final class HudRenderer {
 
     private static void drawFps(ScaledResolution resolution) {
         int offset = bottomLeftOffset();
-        draw(EnumChatFormatting.RESET + "FPS: " + EnumChatFormatting.WHITE + Minecraft.getDebugFPS(), 2,
-                resolution.getScaledHeight() - height() - offset, HUD.getHudColor(0), true);
+        drawPill(EnumChatFormatting.RESET + "FPS: " + EnumChatFormatting.WHITE + Minecraft.getDebugFPS(),
+                3, resolution.getScaledHeight() - height() - offset - 1, HUD.getHudColor(0));
     }
 
     private static void drawBottomLeft(ScaledResolution resolution) {
-        int y = resolution.getScaledHeight() - height() - 1;
+        int y = resolution.getScaledHeight() - height() - 4;
         if (enabled(HUD.starsCoords)) {
             String xyz = String.format("%sXYZ:%s %.0f %.0f %.0f", EnumChatFormatting.RESET, EnumChatFormatting.WHITE,
                     MC.thePlayer.posX, MC.thePlayer.getEntityBoundingBox().minY, MC.thePlayer.posZ);
-            draw(xyz, 2, y, HUD.getHudColor(0), true);
-            y -= height() + 2;
+            drawPill(xyz, 3, y, HUD.getHudColor(0));
+            y -= height() + 7;
         }
         if (enabled(HUD.starsSpeed)) {
             double speed = Math.sqrt(MC.thePlayer.motionX * MC.thePlayer.motionX + MC.thePlayer.motionZ * MC.thePlayer.motionZ) * 20.0;
-            draw("Speed: " + EnumChatFormatting.WHITE + String.format("%.2f b/s", speed), 2, y, HUD.getHudColor(0), true);
+            drawPill("Speed: " + EnumChatFormatting.WHITE + String.format("%.2f b/s", speed),
+                    3, y, HUD.getHudColor(0));
         }
     }
 
@@ -179,10 +180,25 @@ final class HudRenderer {
         return count * (height() + 2);
     }
 
+    /**
+     * Shared compact glass chip for informational HUD readouts.
+     * The accent is intentionally restrained so text remains the primary signal.
+     */
+    private static void drawPill(String text, float x, float y, int accent) {
+        float textWidth = width(text);
+        float top = y - 3.0f;
+        float bottom = y + height() + 3.0f;
+        RenderUtils.drawRoundedRectangle(x, top, x + textWidth + 12.0f, bottom, 4.0f, 0xA910141C);
+        RenderUtils.drawRoundedRectangle(x, top + 3.0f, x + 2.0f, bottom - 3.0f, 1.0f,
+                withAlpha(accent, 210));
+        draw(text, x + 7.0f, y, 0xFFFFFFFF, true);
+    }
+
     private static void drawUserInfo(ScaledResolution resolution) {
         String info = EnumChatFormatting.GRAY + "Build - " + EnumChatFormatting.WHITE + "#26831"
                 + EnumChatFormatting.GRAY + " | UID - " + EnumChatFormatting.WHITE + MC.thePlayer.getName();
-        draw(info, resolution.getScaledWidth() - width(info) - 2, resolution.getScaledHeight() - height() - 2, 0xFFFFFFFF, true);
+        drawPill(info, resolution.getScaledWidth() - width(info) - 15,
+                resolution.getScaledHeight() - height() - 4, HUD.getHudColor(0));
     }
 
     private static void drawPotions(ScaledResolution resolution) {
@@ -193,8 +209,9 @@ final class HudRenderer {
             if (potion == null) continue;
             String level = effect.getAmplifier() > 0 ? " " + (effect.getAmplifier() + 1) : "";
             String label = potion.getName().replace("potion.", "") + level + " " + EnumChatFormatting.GRAY + Potion.getDurationString(effect);
-            draw(label, resolution.getScaledWidth() - width(label) - 2, y, arrayColor(index++, 255), true);
-            y -= height() + 1;
+            drawPill(label, resolution.getScaledWidth() - width(label) - 15, y,
+                    arrayColor(index++, 255));
+            y -= height() + 5;
         }
     }
 
@@ -207,6 +224,12 @@ final class HudRenderer {
         if (MC.thePlayer.getCurrentEquippedItem() != null) stacks.add(MC.thePlayer.getCurrentEquippedItem());
         int x = resolution.getScaledWidth() / 2 - stacks.size() * 8;
         int y = resolution.getScaledHeight() - 57;
+        if (!stacks.isEmpty()) {
+            RenderUtils.drawRoundedRectangle(x - 5, y - 4, x + stacks.size() * 16 + 1, y + 20,
+                    5.0f, 0xA910141C);
+            RenderUtils.drawRoundedRectangle(x - 4, y - 3, x + stacks.size() * 16, y - 2,
+                    1.0f, 0x2264D2FF);
+        }
         RenderHelper.enableGUIStandardItemLighting();
         for (ItemStack stack : stacks) {
             MC.getRenderItem().renderItemAndEffectIntoGUI(stack, x, y);
@@ -219,6 +242,7 @@ final class HudRenderer {
     }
 
     private static void drawInventory() {
+        if (MC.thePlayer == null) return;
         int x = (int) HUD.starsInventoryX.getInput();
         int y = (int) HUD.starsInventoryY.getInput();
         RenderUtils.drawRoundedRectangle(x, y, x + 167, y + 73, 5.0f, 0xD910141C);
@@ -240,6 +264,7 @@ final class HudRenderer {
     }
 
     private static void drawTargets() {
+        if (MC.thePlayer == null) return;
         int x = (int) HUD.starsTargetsX.getInput();
         int y = (int) HUD.starsTargetsY.getInput();
         EntityLivingBase target = KillAura.attackingEntity;
