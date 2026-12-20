@@ -10,16 +10,16 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Class loader used for runtime-compiled scripts.
+ * Class loader used when loading runtime-compiled scripts.
  *
- * Security model: a script may only reference classes from a small set of safe
- * packages, plus the classes explicitly configured in {@link ScriptManager#imports}.
- * Dangerous escape hatches inside otherwise-safe packages (Runtime, System,
- * ProcessBuilder, ClassLoader, reflection, ...) are denied by exact name.
+ * IMPORTANT: this is a best-effort class-reference filter, NOT a Java security
+ * sandbox. Java code loaded in-process can reach capabilities through inherited
+ * APIs, object graphs, method handles, reflection-like mechanisms, native code,
+ * or classes already loaded by the parent class loader. A class loader alone
+ * cannot safely execute hostile Java source.
  *
- * Note: the script's superclass ScriptDefaults and everything it uses internally
- * are loaded by the parent class loader and therefore never pass through here;
- * the sanctioned API surface is ScriptDefaults itself, not raw JVM classes.
+ * Only load scripts that the user trusts. Do not treat this filter as protection
+ * against malicious scripts or as a boundary for untrusted third-party code.
  */
 public class SecureClassLoader extends URLClassLoader {
     /** Packages whose classes scripts may reference by name. */
