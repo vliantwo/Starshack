@@ -246,6 +246,8 @@ public class ScriptManager {
                 pendingTrustHashes.remove(pendingKey);
                 if (!accepted) {
                     Utils.sendMessage("&eScript was not loaded: user declined trust confirmation.");
+                    loadedHashes.put(file.getName(), sourceHash);
+                    loadScripts();
                     return;
                 }
 
