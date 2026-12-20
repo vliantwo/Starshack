@@ -85,6 +85,30 @@ public class ScriptDefaults {
             new ThreadPoolExecutor.AbortPolicy()
     );
     private static final Minecraft mc = Minecraft.getMinecraft();
+
+    /**
+     * Schedules Minecraft-facing script work on the client thread.
+     * Use this from client.async() before touching player, world, GUI, inventory,
+     * input, network, or rendering APIs.
+     */
+    public static void runOnMainThread(Runnable task) {
+        if (task == null) {
+            return;
+        }
+        mc.addScheduledTask(task);
+    }
+
+    /**
+     * Guards the Minecraft-facing script API against calls from client.async()
+     * worker threads. This is an API-level safety check, not a script sandbox.
+     */
+    private static void requireMinecraftThread(String api) {
+        if (!mc.isCallingFromMinecraftThread()) {
+            throw new IllegalStateException("[Starshack] " + api
+                    + " must be called on the Minecraft client thread. "
+                    + "Use client.runOnMainThread(() -> { ... }) from client.async().");
+        }
+    }
     public static final Bridge bridge = new Bridge();
     private static final LinkedHashMap<String, Module> modulesMap = new LinkedHashMap<>();
 
@@ -100,10 +124,12 @@ public class ScriptDefaults {
 
     public static class client {
         public static boolean allowFlying() {
+            requireMinecraftThread("client.allowFlying");
             return mc.thePlayer.capabilities.allowFlying;
         }
 
         public static void removePotionEffect(int id) {
+            requireMinecraftThread("client.removePotionEffect");
             if (mc.thePlayer == null) {
                 return;
             }
@@ -119,10 +145,12 @@ public class ScriptDefaults {
         }
 
         public static void addEnemy(String username) {
+            requireMinecraftThread("client.addEnemy");
             Utils.addEnemy(username);
         }
 
         public static void addFriend(String username) {
+            requireMinecraftThread("client.addFriend");
             Utils.addFriend(username);
         }
 
@@ -144,101 +172,125 @@ public class ScriptDefaults {
         }
 
         public static int getFPS() {
+            requireMinecraftThread("client.getFPS");
             return Minecraft.getDebugFPS();
         }
 
         public static void chat(String message) {
+            requireMinecraftThread("client.chat");
             mc.thePlayer.sendChatMessage(message);
         }
 
         public static void print(String string) {
+            requireMinecraftThread("client.print");
             Utils.sendRawMessage(string);
         }
 
         public static void print(Message component) {
+            requireMinecraftThread("client.print");
             mc.thePlayer.addChatMessage(component.component);
         }
 
         public static void print(Object object) {
+            requireMinecraftThread("client.print");
             String s = String.valueOf(object);
             Utils.sendRawMessage(s);
         }
 
         public static boolean isDiagonal() {
+            requireMinecraftThread("client.isDiagonal");
             return Utils.isDiagonal(false);
         }
 
         public static void setTimer(float timer) {
+            requireMinecraftThread("client.setTimer");
             ((IAccessorMinecraft) mc).getTimer().timerSpeed = timer;
         }
 
         public static boolean isCreative() {
+            requireMinecraftThread("client.isCreative");
             return mc.thePlayer.capabilities.isCreativeMode;
         }
 
         public static void processPacket(SPacket packet) {
+            requireMinecraftThread("client.processPacket");
             packet.packet.processPacket((((IAccessorNetworkManager) (mc.getNetHandler().getNetworkManager())).getPacketListener()));
         }
 
         public static void multiplyMotion(double factor) {
+            requireMinecraftThread("client.multiplyMotion");
             mc.thePlayer.motionZ *= factor;
             mc.thePlayer.motionX *= factor;
         }
 
         public static void processPacketNoEvent(SPacket packet) {
+            requireMinecraftThread("client.processPacketNoEvent");
             PacketUtils.receivePacketNoEvent(packet.packet);
         }
 
         public static String getTitle() {
+            requireMinecraftThread("client.getTitle");
             return ((IAccessorGuiIngame) mc.ingameGUI).getDisplayedTitle();
         }
 
         public static String getSubTitle() {
+            requireMinecraftThread("client.getSubTitle");
             return ((IAccessorGuiIngame) mc.ingameGUI).getDisplayedSubTitle();
         }
 
         public static String getRecordPlaying() {
+            requireMinecraftThread("client.getRecordPlaying");
             return ((IAccessorGuiIngame) mc.ingameGUI).getRecordPlaying();
         }
 
         public static boolean isFlying() {
+            requireMinecraftThread("client.isFlying");
             return mc.thePlayer.capabilities.isFlying;
         }
 
         public static void attack(Entity entity) {
+            requireMinecraftThread("client.attack");
             Utils.attackEntity(entity.entity, true, true);
         }
 
         public static boolean isSinglePlayer() {
+            requireMinecraftThread("client.isSinglePlayer");
             return mc.isSingleplayer();
         }
 
         public static boolean isSpectator() {
+            requireMinecraftThread("client.isSpectator");
             return mc.thePlayer.isSpectator();
         }
 
         public static void setFlying(boolean flying) {
+            requireMinecraftThread("client.setFlying");
             mc.thePlayer.capabilities.isFlying = flying;
         }
 
         public static void setJump(boolean jump) {
+            requireMinecraftThread("client.setJump");
             mc.thePlayer.movementInput.jump = jump;
         }
 
         public static void setJumping(boolean jump) {
+            requireMinecraftThread("client.setJumping");
             mc.thePlayer.setJumping(jump);
         }
 
         public static void setRenderArmPitch(float pitch) {
+            requireMinecraftThread("client.setRenderArmPitch");
             mc.thePlayer.prevRenderArmPitch = pitch;
             mc.thePlayer.renderArmPitch = pitch;
         }
 
         public static float getEquippedProgress() {
+            requireMinecraftThread("client.getEquippedProgress");
             return ((IMixinItemRenderer) mc.getItemRenderer()).getEquippedProgress();
         }
 
         public static void disconnect() {
+            requireMinecraftThread("client.disconnect");
             boolean isLocal = mc.isIntegratedServerRunning();
             boolean isRealms = mc.isConnectedToRealms();
             mc.theWorld.sendQuittingDisconnectingPacket();
@@ -255,15 +307,18 @@ public class ScriptDefaults {
         }
 
         public static float getRenderArmPitch() {
+            requireMinecraftThread("client.getRenderArmPitch");
             return mc.thePlayer.renderArmPitch;
         }
 
         public static void setRenderArmYaw(float yaw) {
+            requireMinecraftThread("client.setRenderArmYaw");
             mc.thePlayer.prevRenderArmYaw = yaw;
             mc.thePlayer.renderArmYaw = yaw;
         }
 
         public static float getRenderArmYaw() {
+            requireMinecraftThread("client.getRenderArmYaw");
             return mc.thePlayer.renderArmYaw;
         }
 
@@ -280,6 +335,7 @@ public class ScriptDefaults {
         }
 
         public static List<String[]> getResourcePacks() {
+            requireMinecraftThread("client.getResourcePacks");
             List<String[]> packs = new ArrayList<>();
             if (mc.getResourcePackRepository().getRepositoryEntries() == null || mc.getResourcePackRepository().getRepositoryEntries().isEmpty()) {
                 packs.add(new String[]{mc.mcDefaultResourcePack.getPackName(), ""});
@@ -293,10 +349,12 @@ public class ScriptDefaults {
         }
 
         public static void jump() {
+            requireMinecraftThread("client.jump");
             mc.thePlayer.jump();
         }
 
         public static boolean allowEditing() {
+            requireMinecraftThread("client.allowEditing");
             if (mc.thePlayer == null || mc.thePlayer.capabilities == null) {
                 return false;
             }
@@ -304,14 +362,17 @@ public class ScriptDefaults {
         }
 
         public static void setItemInUseCount(int count) {
+            requireMinecraftThread("client.setItemInUseCount");
             ((IAccessorEntityPlayer) mc.thePlayer).setItemInUseCount(count);
         }
 
         public static int getItemInUseCount() {
+            requireMinecraftThread("client.getItemInUseCount");
             return mc.thePlayer.getItemInUseCount();
         }
 
         public static int getItemInUseDuration() {
+            requireMinecraftThread("client.getItemInUseDuration");
             return mc.thePlayer.getItemInUseDuration();
         }
 
@@ -320,18 +381,22 @@ public class ScriptDefaults {
         }
 
         public static void setSneaking(boolean sneak) {
+            requireMinecraftThread("client.setSneaking");
             mc.thePlayer.setSneaking(sneak);
         }
 
         public static void setSneak(boolean sneak) {
+            requireMinecraftThread("client.setSneak");
             mc.thePlayer.movementInput.sneak = sneak;
         }
 
         public static boolean isSneak() {
+            requireMinecraftThread("client.isSneak");
             return mc.thePlayer.movementInput.sneak;
         }
 
         public static Entity getPlayer() {
+            requireMinecraftThread("client.getPlayer");
             if (mc == null || mc.thePlayer == null) {
                 return null;
             }
@@ -339,18 +404,22 @@ public class ScriptDefaults {
         }
 
         public static void removeEnemy(String username) {
+            requireMinecraftThread("client.removeEnemy");
             Utils.removeEnemy(username);
         }
 
         public static void removeFriend(String username) {
+            requireMinecraftThread("client.removeFriend");
             Utils.removeFriend(username);
         }
 
         public static boolean isRiding() {
+            requireMinecraftThread("client.isRiding");
             return mc.thePlayer.isRiding();
         }
 
         public static Vec3 getMotion() {
+            requireMinecraftThread("client.getMotion");
             return new Vec3(mc.thePlayer.motionX, mc.thePlayer.motionY, mc.thePlayer.motionZ);
         }
 
@@ -362,22 +431,27 @@ public class ScriptDefaults {
         }
 
         public static void ping() {
+            requireMinecraftThread("client.ping");
             mc.thePlayer.playSound("note.pling", 1.0f, 1.0f);
         }
 
         public static void playSound(String name, float volume, float pitch) {
+            requireMinecraftThread("client.playSound");
             mc.thePlayer.playSound(name, volume, pitch);
         }
 
         public static boolean isMoving() {
+            requireMinecraftThread("client.isMoving");
             return Utils.isMoving();
         }
 
         public static boolean isJump() {
+            requireMinecraftThread("client.isJump");
             return mc.thePlayer.movementInput.jump;
         }
 
         public static float getStrafe() {
+            requireMinecraftThread("client.getStrafe");
             return mc.thePlayer.movementInput.moveStrafe;
         }
 
@@ -390,10 +464,12 @@ public class ScriptDefaults {
         }
 
         public static float getForward() {
+            requireMinecraftThread("client.getForward");
             return mc.thePlayer.movementInput.moveForward;
         }
 
         public static void closeScreen() {
+            requireMinecraftThread("client.closeScreen");
             if (mc.currentScreen instanceof ClickGui) {
                 mc.displayGuiScreen(null);
                 return;
@@ -402,14 +478,17 @@ public class ScriptDefaults {
         }
 
         public static String getScreen() {
+            requireMinecraftThread("client.getScreen");
             return mc.currentScreen == null ? "" : mc.currentScreen.getClass().getSimpleName();
         }
 
         public static float[] getRotationsToEntity(Entity entity) {
+            requireMinecraftThread("client.getRotationsToEntity");
             return RotationUtils.getRotations(entity.entity);
         }
 
         public static void sendPacket(CPacket packet) {
+            requireMinecraftThread("client.sendPacket");
             Packet packet1 = PacketHandler.convertCPacket(packet);
             if (packet1 == null) {
                 return;
@@ -418,6 +497,7 @@ public class ScriptDefaults {
         }
 
         public static void sendPacketNoEvent(CPacket packet) {
+            requireMinecraftThread("client.sendPacketNoEvent");
             Packet packet1 = PacketHandler.convertCPacket(packet);
             if (packet1 == null) {
                 return;
@@ -426,32 +506,39 @@ public class ScriptDefaults {
         }
 
         public static boolean inFocus() {
+            requireMinecraftThread("client.inFocus");
             return mc.inGameHasFocus;
         }
 
         public static void dropItem(boolean dropStack) {
+            requireMinecraftThread("client.dropItem");
             mc.thePlayer.dropOneItem(dropStack);
         }
 
         public static void setMotion(double x, double y, double z) {
+            requireMinecraftThread("client.setMotion");
             mc.thePlayer.motionX = x;
             mc.thePlayer.motionY = y;
             mc.thePlayer.motionZ = z;
         }
 
         public static void setSpeed(double speed) {
+            requireMinecraftThread("client.setSpeed");
             Utils.setSpeed(speed);
         }
 
         public static void setForward(float forward) {
+            requireMinecraftThread("client.setForward");
             mc.thePlayer.movementInput.moveForward = forward;
         }
 
         public static void setStrafe(float strafe) {
+            requireMinecraftThread("client.setStrafe");
             mc.thePlayer.movementInput.moveStrafe = strafe;
         }
 
         public static String getServerIP() {
+            requireMinecraftThread("client.getServerIP");
             if (mc.getCurrentServerData() == null || mc.isSingleplayer()) {
                 return "";
             }
@@ -459,19 +546,23 @@ public class ScriptDefaults {
         }
 
         public static int[] getDisplaySize() {
+            requireMinecraftThread("client.getDisplaySize");
             final ScaledResolution scaledResolution = new ScaledResolution(mc);
             return new int[]{scaledResolution.getScaledWidth(), scaledResolution.getScaledHeight(), scaledResolution.getScaleFactor()};
         }
 
         public static float getServerDirection(PlayerState state) {
+            requireMinecraftThread("client.getServerDirection");
             return state.yaw;
         }
 
         public static Object[] raycastBlock(final double distance) {
+            requireMinecraftThread("client.raycastBlock");
             return raycastBlock(distance, mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch);
         }
 
         public static Object[] raycastBlock(final double distance, final float yaw, final float pitch) {
+            requireMinecraftThread("client.raycastBlock");
             final net.minecraft.util.Vec3 eyeVec = mc.thePlayer.getPositionEyes(1.0f);
             final net.minecraft.util.Vec3 lookVec = Utils.getLookVec(yaw, pitch);
             final net.minecraft.util.Vec3 sumVec = eyeVec.addVector(lookVec.xCoord * distance, lookVec.yCoord * distance, lookVec.zCoord * distance);
@@ -485,10 +576,12 @@ public class ScriptDefaults {
         }
 
         public static Object[] raycastEntity(final double distance) {
+            requireMinecraftThread("client.raycastEntity");
             return raycastEntity(distance, mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch);
         }
 
         public static Object[] raycastEntity(final double distance, final float yaw, final float pitch) {
+            requireMinecraftThread("client.raycastEntity");
             net.minecraft.entity.Entity pointedEntity = null;
             MovingObjectPosition mop = mc.thePlayer.rayTrace(distance, 1.0f);
             final net.minecraft.util.Vec3 eyeVec = mc.thePlayer.getPositionEyes(1.0f);
@@ -537,6 +630,7 @@ public class ScriptDefaults {
         }
 
         public static boolean canPlaceBlock(ItemStack stack, Vec3 pos, String side) {
+            requireMinecraftThread("client.canPlaceBlock");
             if (stack == null || stack.itemStack == null || stack.itemStack.getItem() == null || !stack.isBlock) {
                 return false;
             }
@@ -544,54 +638,67 @@ public class ScriptDefaults {
         }
 
         public static boolean placeBlock(Vec3 targetPos, String side, Vec3 hitVec) {
+            requireMinecraftThread("client.placeBlock");
             return mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem(), Vec3.getBlockPos(targetPos), Utils.getEnum(EnumFacing.class, side), Vec3.getVec3(hitVec));
         }
 
         public static void enableMovementFix() {
+            requireMinecraftThread("client.enableMovementFix");
             RotationHelper.get().forceMovementFix = true;
         }
 
         public static void disableMovementFix() {
+            requireMinecraftThread("client.disableMovementFix");
             RotationHelper.get().forceMovementFix = false;
         }
 
         public static boolean isMovementFixActive() {
+            requireMinecraftThread("client.isMovementFixActive");
             return RotationHelper.get().fixMovement();
         }
 
         public static boolean isRotationActive() {
+            requireMinecraftThread("client.isRotationActive");
             return RotationHelper.get().isActive();
         }
 
         public static void setRotations(float yaw, float pitch) {
+            requireMinecraftThread("client.setRotations");
             RotationHelper.get().setRotations(yaw, pitch);
         }
 
         public static void setYaw(float yaw) {
+            requireMinecraftThread("client.setYaw");
             RotationHelper.get().setYaw(yaw);
         }
 
         public static void setPitch(float pitch) {
+            requireMinecraftThread("client.setPitch");
             RotationHelper.get().setPitch(pitch);
         }
 
         public static Float getServerYaw() {
+            requireMinecraftThread("client.getServerYaw");
             return RotationHelper.get().getServerYaw();
         }
 
         public static Float getServerPitch() {
+            requireMinecraftThread("client.getServerPitch");
             return RotationHelper.get().getServerPitch();
         }
 
         public static float[] getRotationsToBlock(Vec3 position) {
+            requireMinecraftThread("client.getRotationsToBlock");
             return RotationUtils.getRotations(new BlockPos(position.x, position.y, position.z));
         }
 
         public static void setSprinting(boolean sprinting) {
+            requireMinecraftThread("client.setSprinting");
             mc.thePlayer.setSprinting(sprinting);
         }
 
         public static void swing() {
+            requireMinecraftThread("client.swing");
             mc.thePlayer.swingItem();
         }
 
@@ -600,16 +707,19 @@ public class ScriptDefaults {
         }
 
         public static boolean isFriend(String username) {
+            requireMinecraftThread("client.isFriend");
             return Utils.isFriended(username);
         }
 
         public static boolean isEnemy(String username) {
+            requireMinecraftThread("client.isEnemy");
             return Utils.isEnemy(username);
         }
     }
 
     public static class world {
         public static Block getBlockAt(int x, int y, int z) {
+            requireMinecraftThread("world.getBlockAt");
             IBlockState state = BlockUtils.getBlockState(new BlockPos(x, y, z));
             if (state == null) {
                 return new Block(Blocks.air, new BlockPos(x, y, z));
@@ -618,6 +728,7 @@ public class ScriptDefaults {
         }
 
         public static Block getBlockAt(Vec3 pos) {
+            requireMinecraftThread("world.getBlockAt");
             IBlockState state = BlockUtils.getBlockState(new BlockPos(pos.x, pos.y, pos.z));
             if (state == null) {
                 return new Block(Blocks.air, new BlockPos(pos.x, pos.y, pos.z));
@@ -626,6 +737,7 @@ public class ScriptDefaults {
         }
 
         public static String getDimension() {
+            requireMinecraftThread("world.getDimension");
             if (mc.theWorld == null) {
                 return "";
             }
@@ -633,6 +745,7 @@ public class ScriptDefaults {
         }
 
         public static List<Entity> getEntities() {
+            requireMinecraftThread("world.getEntities");
             List<Entity> entities = new ArrayList<>();
             if (mc.theWorld == null) {
                 return entities;
@@ -644,6 +757,7 @@ public class ScriptDefaults {
         }
 
         public static Entity getEntityById(int entityId) {
+            requireMinecraftThread("world.getEntityById");
             if (mc.theWorld == null) {
                 return null;
             }
@@ -651,6 +765,7 @@ public class ScriptDefaults {
         }
 
         public static List<NetworkPlayer> getNetworkPlayers() {
+            requireMinecraftThread("world.getNetworkPlayers");
             List<NetworkPlayer> entities = new ArrayList<>();
             for (NetworkPlayerInfo networkPlayerInfo : Utils.getTablist(false)) {
                 entities.add(NetworkPlayer.convert(networkPlayerInfo));
@@ -659,6 +774,7 @@ public class ScriptDefaults {
         }
 
         public static List<Entity> getPlayerEntities() {
+            requireMinecraftThread("world.getPlayerEntities");
             List<Entity> entities = new ArrayList<>();
             for (net.minecraft.entity.Entity entity : mc.theWorld.playerEntities) {
                 entities.add(Entity.convert(entity));
@@ -667,6 +783,7 @@ public class ScriptDefaults {
         }
 
         public static List<String> getScoreboard() {
+            requireMinecraftThread("world.getScoreboard");
             List<String> sidebarLines = Utils.getSidebarLines();
             if (sidebarLines.isEmpty()) {
                 return null;
@@ -675,6 +792,7 @@ public class ScriptDefaults {
         }
 
         public static String getTabHeader() {
+            requireMinecraftThread("world.getTabHeader");
             if (mc == null || mc.ingameGUI == null || mc.ingameGUI.getTabList() == null) {
                 return "";
             }
@@ -686,6 +804,7 @@ public class ScriptDefaults {
         }
 
         public static String getTabFooter() {
+            requireMinecraftThread("world.getTabFooter");
             if (mc == null || mc.ingameGUI == null || mc.ingameGUI.getTabList() == null) {
                 return "";
             }
@@ -697,6 +816,7 @@ public class ScriptDefaults {
         }
 
         public static Map<String, List<String>> getTeams() {
+            requireMinecraftThread("world.getTeams");
             Map<String, List<String>> teams = new HashMap<>();
             for (Team team : mc.theWorld.getScoreboard().getTeams()) {
                 List<String> members = new ArrayList<>();
@@ -709,6 +829,7 @@ public class ScriptDefaults {
         }
 
         public static List<TileEntity> getTileEntities() {
+            requireMinecraftThread("world.getTileEntities");
             List<TileEntity> tileEntities = new ArrayList<>();
             for (net.minecraft.tileentity.TileEntity entity : mc.theWorld.loadedTileEntityList) {
                 tileEntities.add(new TileEntity(entity));
@@ -998,6 +1119,7 @@ public class ScriptDefaults {
 
     public static class gl {
         public static void alpha(boolean alpha) {
+            requireMinecraftThread("gl.alpha");
             if (alpha) {
                 GlStateManager.enableAlpha();
             } else {
@@ -1006,10 +1128,12 @@ public class ScriptDefaults {
         }
 
         public static void begin(int mode) {
+            requireMinecraftThread("gl.begin");
             GL11.glBegin(mode);
         }
 
         public static void blend(boolean blend) {
+            requireMinecraftThread("gl.blend");
             if (blend) {
                 GlStateManager.enableBlend();
             } else {
@@ -1018,10 +1142,12 @@ public class ScriptDefaults {
         }
 
         public static void color(float r, float g, float b, float a) {
+            requireMinecraftThread("gl.color");
             GlStateManager.color(r, g, b, a);
         }
 
         public static void cull(boolean cull) {
+            requireMinecraftThread("gl.cull");
             if (cull) {
                 GlStateManager.enableCull();
             } else {
@@ -1030,6 +1156,7 @@ public class ScriptDefaults {
         }
 
         public static void depth(boolean depth) {
+            requireMinecraftThread("gl.depth");
             if (depth) {
                 GlStateManager.enableDepth();
             } else {
@@ -1038,22 +1165,27 @@ public class ScriptDefaults {
         }
 
         public static void depthMask(boolean depthMask) {
+            requireMinecraftThread("gl.depthMask");
             GlStateManager.depthMask(depthMask);
         }
 
         public static void disable(int cap) {
+            requireMinecraftThread("gl.disable");
             GL11.glDisable(cap);
         }
 
         public static void disableItemLighting() {
+            requireMinecraftThread("gl.disableItemLighting");
             RenderHelper.disableStandardItemLighting();
         }
 
         public static void enable(int cap) {
+            requireMinecraftThread("gl.enable");
             GL11.glEnable(cap);
         }
 
         public static void enableItemLighting(boolean gui) {
+            requireMinecraftThread("gl.enableItemLighting");
             if (gui) {
                 RenderHelper.enableGUIStandardItemLighting();
             } else {
@@ -1062,14 +1194,17 @@ public class ScriptDefaults {
         }
 
         public static void resetColor() {
+            requireMinecraftThread("gl.resetColor");
             GlStateManager.resetColor();
         }
 
         public static void end() {
+            requireMinecraftThread("gl.end");
             GL11.glEnd();
         }
 
         public static void lighting(boolean lighting) {
+            requireMinecraftThread("gl.lighting");
             if (lighting) {
                 GlStateManager.enableLighting();
             } else {
@@ -1078,42 +1213,52 @@ public class ScriptDefaults {
         }
 
         public static void lineSmooth(boolean lineSmooth) {
+            requireMinecraftThread("gl.lineSmooth");
             setGLEnable(GL11.GL_LINE_SMOOTH, lineSmooth);
         }
 
         public static void lineWidth(float width) {
+            requireMinecraftThread("gl.lineWidth");
             GL11.glLineWidth(width);
         }
 
         public static void normal(float x, float y, float z) {
+            requireMinecraftThread("gl.normal");
             GL11.glNormal3f(x, y, z);
         }
 
         public static void pop() {
+            requireMinecraftThread("gl.pop");
             GL11.glPopMatrix();
         }
 
         public static void push() {
+            requireMinecraftThread("gl.push");
             GL11.glPushMatrix();
         }
 
         public static void rotate(float angle, float x, float y, float z) {
+            requireMinecraftThread("gl.rotate");
             GL11.glRotatef(angle, x, y, z);
         }
 
         public static void scale(float x, float y, float z) {
+            requireMinecraftThread("gl.scale");
             GL11.glScalef(x, y, z);
         }
 
         public static void scissor(int x, int y, int width, int height) {
+            requireMinecraftThread("gl.scissor");
             GL11.glScissor(x, y, width, height);
         }
 
         public static void scissor(boolean scissor) {
+            requireMinecraftThread("gl.scissor");
             setGLEnable(GL11.GL_SCISSOR_TEST, scissor);
         }
 
         public static void texture2d(boolean texture2d) {
+            requireMinecraftThread("gl.texture2d");
             if (texture2d) {
                 GlStateManager.enableTexture2D();
             } else {
@@ -1122,14 +1267,17 @@ public class ScriptDefaults {
         }
 
         public static void translate(float x, float y, float z) {
+            requireMinecraftThread("gl.translate");
             GL11.glTranslatef(x, y, z);
         }
 
         public static void vertex2(float x, float y) {
+            requireMinecraftThread("gl.vertex2");
             GL11.glVertex2f(x, y);
         }
 
         public static void vertex3(float x, float y, float z) {
+            requireMinecraftThread("gl.vertex3");
             GL11.glVertex3f(x, y, z);
         }
 
@@ -1210,14 +1358,17 @@ public class ScriptDefaults {
         private static final FloatBuffer SCREEN_COORDS = GLAllocation.createDirectFloatBuffer(3);
 
         public static void block(Vec3 position, int color, boolean outline, boolean shade) {
+            requireMinecraftThread("render.block");
             RenderUtils.renderBlock(new BlockPos(position.x, position.y, position.z), color, outline, shade);
         }
 
         public static void block(int x, int y, int z, int color, boolean outline, boolean shade) {
+            requireMinecraftThread("render.block");
             RenderUtils.renderBlock(new BlockPos(x, y, z), color, outline, shade);
         }
 
         public static void entity(Entity en, int color, float partialTicks, boolean outline, boolean shade) {
+            requireMinecraftThread("render.entity");
             net.minecraft.entity.Entity e = en.entity;
             double x = e.lastTickPosX + (e.posX - e.lastTickPosX) * partialTicks - mc.getRenderManager().viewerPosX;
             double y = e.lastTickPosY + (e.posY - e.lastTickPosY) * partialTicks - mc.getRenderManager().viewerPosY;
@@ -1250,6 +1401,7 @@ public class ScriptDefaults {
         }
 
         public static void entityGui(Entity en, int x, int y, float mouseX, float mouseY, int scale) {
+            requireMinecraftThread("render.entityGui");
             if (!en.isLiving) {
                 return;
             }
@@ -1259,14 +1411,17 @@ public class ScriptDefaults {
         }
 
         public static void resetEquippedProgress() {
+            requireMinecraftThread("render.resetEquippedProgress");
             mc.getItemRenderer().resetEquippedProgress();
         }
 
         public static void tracer(Entity entity, float lineWidth, int color, float partialTicks) {
+            requireMinecraftThread("render.tracer");
             RenderUtils.drawTracerLine(entity.entity, color, lineWidth, partialTicks);
         }
 
         public static void showGui() {
+            requireMinecraftThread("render.showGui");
             mc.displayGuiScreen(new EmptyGuiScreen());
         }
 
@@ -1274,6 +1429,7 @@ public class ScriptDefaults {
         }
 
         public static void item(ItemStack item, float x, float y, float scale) {
+            requireMinecraftThread("render.item");
             GlStateManager.pushMatrix();
             mc.entityRenderer.setupOverlayRendering();
             if (scale != 1.0f) {
@@ -1292,6 +1448,7 @@ public class ScriptDefaults {
         }
 
         public static void image(Image image, float x, float y, float width, float height) {
+            requireMinecraftThread("render.image");
             if (image == null || !image.isLoaded()) {
                 return;
             }
@@ -1318,6 +1475,7 @@ public class ScriptDefaults {
         }
 
         public static Vec3 worldToScreen(double x, double y, double z, int scaleFactor, float partialTicks) {
+            requireMinecraftThread("render.worldToScreen");
             x -= mc.getRenderManager().viewerPosX;
             y -= mc.getRenderManager().viewerPosY;
             z -= mc.getRenderManager().viewerPosZ;
@@ -1334,39 +1492,48 @@ public class ScriptDefaults {
         }
 
         public static void roundedRect(float startX, float startY, float endX, float endY, float radius, int color) {
+            requireMinecraftThread("render.roundedRect");
             RoundedUtils.drawRoundedRectEdge(startX, startY, Math.abs(startX - endX), Math.abs(startY - endY), radius, color);
         }
 
         public static void gradientRect(float startX, float startY, float endX, float endY, int leftColor, int rightColor) {
+            requireMinecraftThread("render.gradientRect");
             gradientRect(startX, startY, endX, endY, leftColor, leftColor, rightColor, rightColor);
         }
 
         public static void gradientRect(float startX, float startY, float endX, float endY, int topLeftColor, int bottomLeftColor, int topRightColor, int bottomRightColor) {
+            requireMinecraftThread("render.gradientRect");
             RenderUtils.drawRoundedGradientRect(startX, startY, endX, endY, 0, topLeftColor, bottomLeftColor, topRightColor, bottomRightColor);
         }
 
         public static double[] getRotations() {
+            requireMinecraftThread("render.getRotations");
             return new double[]{mc.getRenderManager().playerViewY, mc.getRenderManager().playerViewX};
         }
 
         public static double[] getCameraRotations() {
+            requireMinecraftThread("render.getCameraRotations");
             return new double[]{Utils.getCameraYaw(), Utils.getCameraPitch()};
         }
 
         public static int getFontWidth(String text) {
+            requireMinecraftThread("render.getFontWidth");
             return mc.fontRendererObj.getStringWidth(text) + Utils.getBoldWidth(text);
         }
 
         public static int getFontHeight() {
+            requireMinecraftThread("render.getFontHeight");
             return mc.fontRendererObj.FONT_HEIGHT;
         }
 
         public static Vec3 getPosition() {
+            requireMinecraftThread("render.getPosition");
             net.minecraft.util.Vec3 position = Utils.getCameraPos(((IAccessorMinecraft) mc).getTimer().renderPartialTicks);
             return new Vec3(position);
         }
 
         public static void text2d(String text, float x, float y, float scale, int color, boolean shadow) {
+            requireMinecraftThread("render.text2d");
             GlStateManager.pushMatrix();
             if (scale != 1.0f) {
                 GlStateManager.scale(scale, scale, scale);
@@ -1382,6 +1549,7 @@ public class ScriptDefaults {
         }
 
         public static void text3d(String text, Vec3 position, float scale, boolean shadow, boolean depth, boolean background, int color) {
+            requireMinecraftThread("render.text3d");
             ((IAccessorEntityRenderer) mc.entityRenderer).callSetupCameraTransform(((IAccessorMinecraft) mc).getTimer().renderPartialTicks, 0);
             GlStateManager.pushMatrix();
             float partialTicks = ((IAccessorMinecraft) mc).getTimer().renderPartialTicks;
@@ -1430,6 +1598,7 @@ public class ScriptDefaults {
         }
 
         public static void rect(float startX, float startY, float endX, float endY, final int color) {
+            requireMinecraftThread("render.rect");
             if (startX < endX) {
                 final float i = startX;
                 startX = endX;
@@ -1463,6 +1632,7 @@ public class ScriptDefaults {
         }
 
         public static void line2D(double startX, double startY, double endX, double endY, float lineWidth, int color) {
+            requireMinecraftThread("render.line2D");
             GL11.glPushMatrix();
             GL11.glEnable(GL11.GL_LINE_SMOOTH);
             GL11.glDisable(GL11.GL_TEXTURE_2D);
@@ -1480,10 +1650,12 @@ public class ScriptDefaults {
         }
 
         public static void line3D(Vec3 pos1, Vec3 pos2, float lineWidth, int color) {
+            requireMinecraftThread("render.line3D");
             line3D(pos1.x, pos1.y, pos1.z, pos2.x, pos2.y, pos2.z, lineWidth, color);
         }
 
         public static void line3D(final double startX, final double startY, final double startZ, double endX, double endY, double endZ, final float lineWidth, final int color) {
+            requireMinecraftThread("render.line3D");
             final double vx = mc.getRenderManager().viewerPosX;
             final double vy = mc.getRenderManager().viewerPosY;
             final double vz = mc.getRenderManager().viewerPosZ;
@@ -1518,25 +1690,30 @@ public class ScriptDefaults {
         }
 
         public static boolean isInView(Entity en) {
+            requireMinecraftThread("render.isInView");
             return RenderUtils.isInViewFrustum(en.entity);
         }
 
         public static class blur {
             public static void prepare() {
+            requireMinecraftThread("render.prepare");
                 BlurUtils.prepareBlur();
             }
 
             public static void apply(final int passes, final float radius) {
+            requireMinecraftThread("render.apply");
                 BlurUtils.blurEnd(passes, radius);
             }
         }
 
         public static class bloom {
             public static void prepare() {
+            requireMinecraftThread("render.prepare");
                 BlurUtils.prepareBloom();
             }
 
             public static void apply(final int passes, final float radius) {
+            requireMinecraftThread("render.apply");
                 BlurUtils.bloomEnd(passes, radius);
             }
         }
@@ -1544,18 +1721,22 @@ public class ScriptDefaults {
 
     public static class inventory {
         public static int getSlot() {
+            requireMinecraftThread("inventory.getSlot");
             return mc.thePlayer.inventory.currentItem;
         }
 
         public static void setSlot(int slot) {
+            requireMinecraftThread("inventory.setSlot");
             mc.thePlayer.inventory.currentItem = slot;
         }
 
         public static void click(int slot, int button, int mode) {
+            requireMinecraftThread("inventory.click");
             mc.playerController.windowClick(mc.thePlayer.openContainer.windowId, slot, button, mode, mc.thePlayer);
         }
 
         public static List<String> getBookContents() {
+            requireMinecraftThread("inventory.getBookContents");
             if (mc.currentScreen instanceof GuiScreenBook) {
                 List<String> contents = new ArrayList<>();
                 List<IChatComponent> bookContents = ((IAccessorGuiScreenBook) mc.currentScreen).getBookContents();
@@ -1575,6 +1756,7 @@ public class ScriptDefaults {
         }
 
         public static String getChest() {
+            requireMinecraftThread("inventory.getChest");
             if (mc.thePlayer.openContainer instanceof ContainerChest) {
                 ContainerChest chest = (ContainerChest) mc.thePlayer.openContainer;
                 if (chest == null) {
@@ -1586,6 +1768,7 @@ public class ScriptDefaults {
         }
 
         public static String getContainer() {
+            requireMinecraftThread("inventory.getContainer");
             if (mc.currentScreen instanceof GuiContainerCreative) {
                 CreativeTabs creativetabs = CreativeTabs.creativeTabArray[((GuiContainerCreative) mc.currentScreen).getSelectedTabIndex()];
                 if (creativetabs != null) {
@@ -1601,10 +1784,12 @@ public class ScriptDefaults {
         }
 
         public static int getSize() {
+            requireMinecraftThread("inventory.getSize");
             return mc.thePlayer.inventory.getSizeInventory();
         }
 
         public static int getChestSize() {
+            requireMinecraftThread("inventory.getChestSize");
             if (mc.thePlayer.openContainer instanceof ContainerChest) {
                 ContainerChest chest = (ContainerChest) mc.thePlayer.openContainer;
                 if (chest == null) {
@@ -1616,6 +1801,7 @@ public class ScriptDefaults {
         }
 
         public static ItemStack getStackInSlot(int slot) {
+            requireMinecraftThread("inventory.getStackInSlot");
             if (mc.thePlayer.inventory.getStackInSlot(slot) == null) {
                 return null;
             }
@@ -1623,6 +1809,7 @@ public class ScriptDefaults {
         }
 
         public static ItemStack getStackInChestSlot(int slot) {
+            requireMinecraftThread("inventory.getStackInChestSlot");
             if (mc.thePlayer.openContainer instanceof ContainerChest) {
                 ContainerChest chest = (ContainerChest) mc.thePlayer.openContainer;
                 if (chest.getLowerChestInventory().getStackInSlot(slot) == null) {
@@ -1634,6 +1821,7 @@ public class ScriptDefaults {
         }
 
         public static ItemStack getStackInCraftingSlot(int slot) {
+            requireMinecraftThread("inventory.getStackInCraftingSlot");
             if (mc.thePlayer.openContainer instanceof ContainerWorkbench) {
                 InventoryCrafting craftMatrix = ((ContainerWorkbench) mc.thePlayer.openContainer).craftMatrix;
                 if (craftMatrix.getStackInSlot(slot) == null) {
@@ -1645,6 +1833,7 @@ public class ScriptDefaults {
         }
 
         public static ItemStack getCraftResult() {
+            requireMinecraftThread("inventory.getCraftResult");
             if (mc.thePlayer.openContainer instanceof ContainerWorkbench) {
                 IInventory craftResult = ((ContainerWorkbench) mc.thePlayer.openContainer).craftResult;
                 if (craftResult.getStackInSlot(0) == null) {
@@ -1656,6 +1845,7 @@ public class ScriptDefaults {
         }
 
         public static void open() {
+            requireMinecraftThread("inventory.open");
             KeyBinding inventoryKey = mc.gameSettings.keyBindInventory;
             int originalKeyCode = inventoryKey.getKeyCode();
 
@@ -1677,15 +1867,18 @@ public class ScriptDefaults {
 
     public static class keybinds {
         public static int[] getMousePosition() {
+            requireMinecraftThread("keybinds.getMousePosition");
             return new int[]{Mouse.getX(), Mouse.getY()};
         }
 
         public static boolean isPressed(final String key) {
+            requireMinecraftThread("keybinds.isPressed");
             KeyBinding keyBind = ReflectionUtils.keybinds.get(key);
             return keyBind != null && keyBind.isKeyDown();
         }
 
         public static void setPressed(final String key, final boolean pressed) {
+            requireMinecraftThread("keybinds.setPressed");
             KeyBinding keyBind = ReflectionUtils.keybinds.get(key);
             if (keyBind != null) {
                 KeyBinding.setKeyBindState(keyBind.getKeyCode(), pressed);
@@ -1693,6 +1886,7 @@ public class ScriptDefaults {
         }
 
         public static void onTick(final String key) {
+            requireMinecraftThread("keybinds.onTick");
             KeyBinding keyBind = ReflectionUtils.keybinds.get(key);
             if (keyBind != null) {
                 KeyBinding.onTick(keyBind.getKeyCode());
@@ -1700,6 +1894,7 @@ public class ScriptDefaults {
         }
 
         public static int getKeyCode(final String key) {
+            requireMinecraftThread("keybinds.getKeyCode");
             final KeyBinding keyBind = ReflectionUtils.keybinds.get(key);
             if (keyBind != null) {
                 return keyBind.getKeyCode();
@@ -1708,26 +1903,32 @@ public class ScriptDefaults {
         }
 
         public static int getKeyIndex(String key) {
+            requireMinecraftThread("keybinds.getKeyIndex");
             return Keyboard.getKeyIndex(key);
         }
 
         public static boolean isMouseDown(int mouseButton) {
+            requireMinecraftThread("keybinds.isMouseDown");
             return Mouse.isButtonDown(mouseButton);
         }
 
         public static boolean isKeyDown(int key) {
+            requireMinecraftThread("keybinds.isKeyDown");
             return Keyboard.isKeyDown(key);
         }
 
         public static void rightClick() {
+            requireMinecraftThread("keybinds.rightClick");
             ((IAccessorMinecraft) mc).callRightClickMouse();
         }
 
         public static void leftClick() {
+            requireMinecraftThread("keybinds.leftClick");
             ((IAccessorMinecraft) mc).callClickMouse();
         }
 
         public static int getScroll() {
+            requireMinecraftThread("keybinds.getScroll");
             return Mouse.getDWheel();
         }
     }
