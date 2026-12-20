@@ -52,6 +52,7 @@ public class ScriptManager {
     private Map<String, String> loadedHashes = new HashMap<>();
     private final Set<String> pendingTrustHashes = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private static final String TRUST_DIRECTORY = ".trusted";
+    private boolean remoteConfirmationPending;
 
     public ScriptManager() {
         directory = new File(mc.mcDataDir + File.separator + "keystrokes", "scripts");
@@ -152,7 +153,7 @@ public class ScriptManager {
                         }
                         if (parseFile(scriptFile)) {
                             loadedHashes.put(scriptFile.getName(), hash);
-                        } else if (!pendingTrustHashes.isEmpty()) {
+                        } else if (!pendingTrustHashes.isEmpty() || remoteConfirmationPending) {
                             // Pause discovery while the user reviews this script.
                             // The confirmation callback resumes loading afterwards.
                             break;
@@ -264,17 +265,10 @@ public class ScriptManager {
                     return;
                 }
 
-                boolean containsRemoteDirective = false;
-                for (String line : Utils.getTopLevelLines(contents)) {
-                    if (line.startsWith("load - \"") && line.endsWith("\"")) {
-                        containsRemoteDirective = true;
-                        break;
-                    }
-                }
                 if (processScriptContents(file, contents)) {
                     loadedHashes.put(file.getName(), sourceHash);
                 }
-                if (!containsRemoteDirective) {
+                if (!remoteConfirmationPending) {
                     loadScripts();
                 }
             }
@@ -304,9 +298,11 @@ public class ScriptManager {
 
                 final GuiScreen previousScreen = mc.currentScreen;
                 final String displayUrl = url.length() > 100 ? url.substring(0, 97) + "..." : url;
+                remoteConfirmationPending = true;
                 mc.displayGuiScreen(new GuiYesNo(new GuiYesNoCallback() {
                     @Override
                     public void confirmClicked(boolean accepted, int id) {
+                        remoteConfirmationPending = false;
                         mc.displayGuiScreen(previousScreen);
                         if (!accepted) {
                             Utils.sendMessage("&eRemote script was not loaded: user declined confirmation.");
@@ -337,14 +333,7 @@ public class ScriptManager {
                                         if (processScriptContents(file, expandedContents)) {
                                             loadedHashes.put(file.getName(), calculateHash(file));
                                         }
-                                        boolean hasMoreRemoteDirectives = false;
-                                        for (String expandedLine : Utils.getTopLevelLines(expandedContents)) {
-                                            if (expandedLine.startsWith("load - \"") && expandedLine.endsWith("\"")) {
-                                                hasMoreRemoteDirectives = true;
-                                                break;
-                                            }
-                                        }
-                                        if (!hasMoreRemoteDirectives) {
+                                        if (!remoteConfirmationPending) {
                                             loadScripts();
                                         }
                                     }
