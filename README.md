@@ -172,6 +172,25 @@ redirects to non-HTTPS URLs are rejected, and downloads have time and response-s
 limits. Declining the prompt leaves the remote source unexecuted. Confirmation is
 not a sandbox: approve a remote script only when you trust its author and contents.
 
+
+Script-provided HTTP and WebSocket access is disabled by default in the Manager
+settings; enable it only when a script genuinely needs network access. HTTP
+requests require HTTPS on the standard port 443, reject local/private/reserved
+IP targets, re-check every redirect, and limit redirects, timeouts, request
+headers, request-body size, and response size. WebSockets require WSS on port
+443, apply the same public-address check, allow at most 2 active connections,
+and limit outgoing messages to 64 KB and 20 sends per 10 seconds. Incoming
+messages larger than 64 KB are discarded by the script callback, although the
+WebSocket library may already have allocated the frame before this check.
+
+The address check resolves hostnames and rejects a hostname if any returned
+address is local, private, or reserved. The underlying Java HTTP and WebSocket
+libraries perform their own DNS resolution when connecting, so a DNS-rebinding
+race cannot be fully ruled out by this check. These restrictions reduce common
+SSRF and resource-abuse risks; they are not a complete network sandbox. Existing
+saved Manager settings that explicitly enabled either feature remain enabled
+until the user turns them off.
+
 The scripting API's `client.async(Runnable)` uses a bounded background executor:
 up to 2 tasks can run at once and up to 64 additional tasks can wait in the queue.
 New tasks are rejected when both limits are reached, and a rate-limited warning is
