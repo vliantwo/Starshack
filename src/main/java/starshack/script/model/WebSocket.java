@@ -9,6 +9,7 @@ import org.java_websocket.extensions.IExtension;
 import java.net.URI;
 import java.util.Map;
 import java.util.Collections;
+import java.util.HashMap;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -31,6 +32,7 @@ public class WebSocket {
     private final WebSocketClient client;
     private volatile boolean slotReserved;
     private boolean connectStarted;
+    private boolean everOpened;
     private long sendWindowStart;
     private int sendsInWindow;
 
@@ -44,15 +46,22 @@ public class WebSocket {
 
     private WebSocketClient createWebSocketClient(String serverUri, Map<String, String> httpHeaders) {
         final URI target = NetworkTargetPolicy.validate(serverUri, "wss");
+        Map<String, String> safeHeaders = null;
         if (httpHeaders != null) {
             if (httpHeaders.size() > 32) throw new IllegalArgumentException("Too many WebSocket headers.");
+            Map<String, String> copy = new HashMap<String, String>();
             for (Map.Entry<String, String> header : httpHeaders.entrySet()) {
                 NetworkTargetPolicy.validateHeader(header.getKey(), header.getValue(), 256, 8192);
+                copy.put(header.getKey(), header.getValue());
             }
+            safeHeaders = Collections.unmodifiableMap(copy);
         }
-        WebSocketClient websocket = httpHeaders == null
+        WebSocketClient websocket = safeHeaders == null
                 ? new WebSocketClient(target, new Draft_6455(Collections.<IExtension>emptyList(), MAX_MESSAGE_BYTES), null, 10000) {
                     @Override public void onOpen(ServerHandshake handshake) {
+                        synchronized (WebSocket.this) {
+                            everOpened = true;
+                        }
                         WebSocket.this.onOpen(handshake.getHttpStatus(), handshake.getHttpStatusMessage());
                     }
                     @Override public void onMessage(String message) {
@@ -71,7 +80,7 @@ public class WebSocket {
                         WebSocket.this.onError(ex);
                     }
                 }
-                : new WebSocketClient(target, new Draft_6455(Collections.<IExtension>emptyList(), MAX_MESSAGE_BYTES), httpHeaders, 10000) {
+                : new WebSocketClient(target, new Draft_6455(Collections.<IExtension>emptyList(), MAX_MESSAGE_BYTES), safeHeaders, 10000) {
                     @Override public void onOpen(ServerHandshake handshake) {
                         WebSocket.this.onOpen(handshake.getHttpStatus(), handshake.getHttpStatusMessage());
                     }
@@ -148,11 +157,13 @@ public class WebSocket {
             CONNECT_TIMEOUT_EXECUTOR.schedule(new Runnable() {
                 @Override
                 public void run() {
-                    if (!client.isOpen()) {
-                        try {
-                            client.closeConnection(1000, "Connection timed out");
-                        } finally {
-                            releaseSlot();
+                    synchronized (WebSocket.this) {
+                        if (!everOpened && !client.isOpen()) {
+                            try {
+                                client.closeConnection(1000, "Connection timed out");
+                            } finally {
+                                releaseSlot();
+                            }
                         }
                     }
                 }
