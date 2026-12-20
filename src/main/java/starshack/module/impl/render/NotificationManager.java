@@ -188,8 +188,14 @@ public final class NotificationManager {
         float iconX = x + 3.0f;
         float iconY = y + (height - iconSize) * 0.5f;
 
-        RenderUtils.drawRoundedRectangle(x, y, x + width, y + height, 3.0f, background);
-        RenderUtils.drawRoundedRectangle(iconX, iconY, iconX + iconSize, iconY + iconSize, 3.0f,
+        // A thin light rim and a darker inner surface give the toast the same
+        // layered glass treatment as the Click GUI without increasing its footprint.
+        RenderUtils.drawRoundedRectangle(x - 1.0f, y - 1.0f, x + width + 1.0f, y + height + 1.0f,
+                5.0f, withAlpha(0xFFFFFF, Math.round(34.0f * alpha)));
+        RenderUtils.drawRoundedRectangle(x, y, x + width, y + height, 4.0f, background);
+        RenderUtils.drawRoundedRectangle(x, y + 4.0f, x + 2.0f, y + height - 4.0f,
+                1.0f, withAlpha(notification.type.color, Math.round(230.0f * alpha)));
+        RenderUtils.drawRoundedRectangle(iconX, iconY, iconX + iconSize, iconY + iconSize, 4.0f,
                 withAlpha(notification.type.color, Math.round(190.0f * alpha)));
 
         String symbol = notification.type.symbol;
@@ -257,11 +263,11 @@ public final class NotificationManager {
     }
 
     public enum Type {
-        SUCCESS(0x41FC41, "+"),
-        DISABLED(0xE2574C, "-"),
-        INFO(0x7FAED2, "i"),
-        WARNING(0xFFFF5E, "!"),
-        ERROR(0xE2574C, "x");
+        SUCCESS(0x58C99A, "+"),
+        DISABLED(0x8793A3, "-"),
+        INFO(0x68AFFF, "i"),
+        WARNING(0xE7B45D, "!"),
+        ERROR(0xE27676, "x");
 
         private final int color;
         private final String symbol;
