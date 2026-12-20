@@ -124,10 +124,15 @@ public class SocketBridge {
                             try { client.close(); } catch (IOException ignored) { }
                             continue;
                         }
-                        ClientHandler handler = new ClientHandler(client);
-                        CLIENTS.add(handler);
-                        new Thread(handler, "SocketBridge-Client").start();
-                        System.out.println("[SocketBridge] GUI connected: " + client.getInetAddress());
+                        try {
+                            ClientHandler handler = new ClientHandler(client);
+                            CLIENTS.add(handler);
+                            new Thread(handler, "SocketBridge-Client").start();
+                            System.out.println("[SocketBridge] GUI connected: " + client.getInetAddress());
+                        } catch (IOException clientError) {
+                            try { client.close(); } catch (IOException ignored) { }
+                            // A malformed or prematurely closed client must not stop the acceptor.
+                        }
                     }
                 } catch (IOException e) {
                     if (running) System.err.println("[SocketBridge] acceptor error: " + e.getMessage());
