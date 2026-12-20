@@ -39,7 +39,7 @@ public class ClientHandler implements Runnable {
                 send("ERROR authentication failed");
                 return;
             }
-            socket.setSoTimeout(0);
+            socket.setSoTimeout(300000); // Close authenticated but idle clients after five minutes.
             send("AUTH_OK");
             sendFullState();
 
