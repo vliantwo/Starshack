@@ -1,5 +1,7 @@
 package starshack.script.model;
 
+import starshack.script.ScriptDefaults;
+
 import starshack.utility.BlockUtils;
 import starshack.utility.Utils;
 import net.minecraft.block.state.IBlockState;
@@ -18,6 +20,7 @@ public class Block {
     public double z;
 
     public Block(net.minecraft.block.Block block, BlockPos blockPos) {
+        ScriptDefaults.assertMinecraftThread("Block");
         this.type = block.getClass().getSimpleName();
         this.name = block.getRegistryName().replace("minecraft:", "");
         this.interactable = BlockUtils.isInteractable(block);
@@ -31,6 +34,7 @@ public class Block {
     }
 
     public Block(IBlockState state, BlockPos blockPos) {
+        ScriptDefaults.assertMinecraftThread("Block");
         final net.minecraft.block.Block block = state.getBlock();
         this.type = block.getClass().getSimpleName();
         this.name = block.getRegistryName().replace("minecraft:", "");
@@ -45,6 +49,7 @@ public class Block {
     }
 
     public Block(int x, int y, int z) {
+        ScriptDefaults.assertMinecraftThread("Block");
         this(BlockUtils.getBlock(x, y, z), new BlockPos(x, y, z));
     }
 
@@ -53,10 +58,12 @@ public class Block {
     }
 
     public Block(String name) {
+        ScriptDefaults.assertMinecraftThread("Block");
         this(name, new Vec3(-1, -1, -1));
     }
 
     public Block(Vec3 position) {
+        ScriptDefaults.assertMinecraftThread("Block");
         this(BlockUtils.getBlock(position.x, position.y, position.z), new BlockPos(position.x, position.y, position.z));
     }
 }
