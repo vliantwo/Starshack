@@ -31,6 +31,7 @@ public class S25 extends SPacket {
         super(new S25PacketBlockBreakAnim(entityId, new BlockPos(block.x, block.y, block.z), progress));
         this.entityId = entityId;
         this.block = block;
+        this.position = new Vec3(block.x, block.y, block.z);
         this.progress = progress;
     }
 
