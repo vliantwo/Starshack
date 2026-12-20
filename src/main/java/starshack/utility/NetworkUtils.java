@@ -1,11 +1,10 @@
 package starshack.utility;
 
 import starshack.script.model.NetworkTargetPolicy;
-import net.minecraft.client.renderer.texture.TextureUtil;
-import org.apache.commons.io.IOUtils;
 
 import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.ByteArrayOutputStream;
@@ -15,6 +14,10 @@ import java.net.URL;
 import java.net.URI;
 import java.util.concurrent.TimeUnit;
 import java.nio.charset.StandardCharsets;
+import java.util.Iterator;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -172,53 +175,57 @@ public class NetworkUtils {
     }
 
     public static BufferedImage getImageFromURL(String urlString) {
+        HttpURLConnection connection = null;
         try {
             URL url = new URL(urlString);
-            HttpURLConnection connection;
+            final long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
 
-            int redirects = 0;
-            while (redirects < MAX_REDIRECTS) {
-                redirects++;
+            for (int redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
+                String protocol = url.getProtocol();
+                if (!"http".equalsIgnoreCase(protocol) && !"https".equalsIgnoreCase(protocol)) {
+                    return null;
+                }
+
                 connection = (HttpURLConnection) url.openConnection();
                 connection.setRequestMethod("GET");
                 connection.setUseCaches(true);
-                connection.setInstanceFollowRedirects(true);
+                connection.setInstanceFollowRedirects(false);
+                connection.setConnectTimeout(5000);
+                connection.setReadTimeout(10000);
                 connection.setRequestProperty("User-Agent", CHROME_USER_AGENT);
                 connection.setRequestProperty("Accept", "text/html, image/*");
 
-                if (url.getHost().contains("imgur")) {
+                if (url.getHost().toLowerCase(java.util.Locale.ROOT).contains("imgur")) {
                     connection.setRequestProperty("Referer", "https://imgur.com/");
                 }
 
-                int responseCode = connection.getResponseCode();
-
-                if (responseCode >= 300 && responseCode < 400) {
-                    String newLocation = connection.getHeaderField("Location");
-                    if (newLocation == null || newLocation.isEmpty()) {
+                try {
+                    ensureBeforeDeadline(deadlineNanos);
+                    int responseCode = connection.getResponseCode();
+                    if (responseCode >= 300 && responseCode < 400) {
+                        String newLocation = connection.getHeaderField("Location");
+                        if (newLocation == null || newLocation.isEmpty() || redirects == MAX_REDIRECTS) {
+                            return null;
+                        }
+                        url = new URL(url, newLocation);
+                        continue;
+                    }
+                    if (responseCode < 200 || responseCode >= 300) {
                         return null;
                     }
-                    url = new URL(url, newLocation);
-                    connection.disconnect();
-                    continue;
-                }
 
-                String contentType = connection.getContentType();
-                if (contentType != null && contentType.startsWith("image")) {
+                    byte[] responseBytes;
                     try (InputStream inputStream = connection.getInputStream()) {
-                        BufferedImage image = TextureUtil.readBufferedImage(inputStream);
-                        connection.disconnect();
-                        return image;
+                        responseBytes = readBoundedBytes(inputStream, deadlineNanos);
                     }
-                }
 
-                try (InputStream inputStream = connection.getInputStream()) {
-                    String body = IOUtils.toString(inputStream, StandardCharsets.UTF_8);
-                    if (body.length() > MAX_TEXT_CHARS) {
-                        connection.disconnect();
-                        return null;
+                    String contentType = connection.getContentType();
+                    if (contentType != null && contentType.toLowerCase(java.util.Locale.ROOT).startsWith("image/")) {
+                        return decodeBoundedImage(responseBytes);
                     }
+
+                    String body = new String(responseBytes, StandardCharsets.UTF_8);
                     String imageURL = "";
-
                     Matcher matcher = OGP_IMAGE_REGEX.matcher(body);
                     if (matcher.find()) {
                         imageURL = matcher.group("url");
@@ -228,18 +235,41 @@ public class NetworkUtils {
                             imageURL = matcher.group("url");
                         }
                     }
-
                     if (imageURL.isEmpty()) {
                         return null;
                     }
-
                     url = new URL(url, imageURL);
+                } finally {
                     connection.disconnect();
+                    connection = null;
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
+        } finally {
+            if (connection != null) connection.disconnect();
         }
         return null;
+    }
+
+    private static BufferedImage decodeBoundedImage(byte[] imageBytes) throws IOException {
+        try (ImageInputStream imageInput = ImageIO.createImageInputStream(new ByteArrayInputStream(imageBytes))) {
+            if (imageInput == null) return null;
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(imageInput);
+            if (!readers.hasNext()) return null;
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(imageInput, true, true);
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+                if (width <= 0 || height <= 0 || width > 8192 || height > 8192
+                        || (long) width * (long) height > 16L * 1024L * 1024L) {
+                    return null;
+                }
+                return reader.read(0);
+            } finally {
+                reader.dispose();
+            }
+        }
     }
 }
