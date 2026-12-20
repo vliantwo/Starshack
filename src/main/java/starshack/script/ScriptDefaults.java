@@ -110,6 +110,11 @@ public class ScriptDefaults {
         }
     }
 
+    /** Public guard for Minecraft-backed model wrappers exposed to scripts. */
+    public static void assertMinecraftThread(String api) {
+        requireMinecraftThread(api);
+    }
+
     private static void requireBackgroundThread(String api) {
         if (mc.isCallingFromMinecraftThread()) {
             throw new IllegalStateException("[Starshack] " + api
