@@ -37,29 +37,29 @@ public final class StarsClickGui extends ClickGui {
     // palette
     // ------------------------------------------------------------------
     private static final int OVERLAY = 0x4D000000;      // desktop dim behind the frosted window
-    private static final int WIN_BG = 0xC4131419;       // window material: 77% -> frosted glass (the world tints it, that is what translucency means)
-    private static final int WIN_EDGE = 0x26FFFFFF;     // window hairline
-    private static final int SIDEBAR = 0x0FFFFFFF;      // sidebar material
-    private static final int CONTENT = 0x06FFFFFF;      // content material
-    private static final int HEADER_BG = 0x0AFFFFFF;    // toolbar material
-    private static final int FIELD = 0x0FFFFFFF;
-    private static final int FIELD_HOV = 0x1AFFFFFF;
-    private static final int FIELD_EDGE = 0x1CFFFFFF;
-    private static final int ROW_HOVER = 0x16FFFFFF;
-    private static final int ROW_SEL = 0x330A84FF;
-    private static final int CHIP = 0x1AFFFFFF;
-    private static final int SWITCH_OFF = 0x33FFFFFF;
-    private static final int TRACK = 0x30FFFFFF;
-    private static final int BORDER = 0x26FFFFFF;
-    private static final int STROKE = 0x14FFFFFF;
-    private static final int STROKE_SOFT = 0x0AFFFFFF;
-    private static final int ACCENT = 0xFF0A84FF;
-    private static final int ACCENT2 = 0xFF64D2FF;
-    private static final int ACCENT_SOFT = 0x400A84FF;
-    private static final int TEXT = 0xFFFFFFFF;
-    private static final int TEXT_SOFT = 0xFFC7CBD1;
-    private static final int TEXT_DIM = 0xFF9BA1AA;
-    private static final int MUTED = 0xFF8A8F98;
+    private static int WIN_BG = 0xC4131419;       // window material: 77% -> frosted glass (the world tints it, that is what translucency means)
+    private static int WIN_EDGE = 0x26FFFFFF;     // window hairline
+    private static int SIDEBAR = 0x0FFFFFFF;      // sidebar material
+    private static int CONTENT = 0x06FFFFFF;      // content material
+    private static int HEADER_BG = 0x0AFFFFFF;    // toolbar material
+    private static int FIELD = 0x0FFFFFFF;
+    private static int FIELD_HOV = 0x1AFFFFFF;
+    private static int FIELD_EDGE = 0x1CFFFFFF;
+    private static int ROW_HOVER = 0x16FFFFFF;
+    private static int ROW_SEL = 0x330A84FF;
+    private static int CHIP = 0x1AFFFFFF;
+    private static int SWITCH_OFF = 0x33FFFFFF;
+    private static int TRACK = 0x30FFFFFF;
+    private static int BORDER = 0x26FFFFFF;
+    private static int STROKE = 0x14FFFFFF;
+    private static int STROKE_SOFT = 0x0AFFFFFF;
+    private static int ACCENT = 0xFF0A84FF;
+    private static int ACCENT2 = 0xFF64D2FF;
+    private static int ACCENT_SOFT = 0x400A84FF;
+    private static int TEXT = 0xFFFFFFFF;
+    private static int TEXT_SOFT = 0xFFC7CBD1;
+    private static int TEXT_DIM = 0xFF9BA1AA;
+    private static int MUTED = 0xFF8A8F98;
 
     // ------------------------------------------------------------------
     // metrics
@@ -122,6 +122,59 @@ public final class StarsClickGui extends ClickGui {
     // ------------------------------------------------------------------
     // small helpers
     // ------------------------------------------------------------------
+
+    private static int lastPaletteTheme = -1;
+    private static int lastCustomAccent = -1;
+
+    /**
+     * Apply the selected premium palette only when its source settings change.
+     * Theme 0 keeps the original graphite/blue look; 1 adds a deeper blue tint;
+     * 2 is a soft light surface; 3 uses the user's custom accent on the dark base.
+     */
+    private static void applyPalette() {
+        int theme = starshack.module.impl.client.Gui.starsTheme == null
+                ? 0 : (int) starshack.module.impl.client.Gui.starsTheme.getInput();
+        int customAccent = starshack.module.impl.client.Gui.starsAccent == null
+                ? 0x4F9CFF : starshack.module.impl.client.Gui.starsAccent.getRGB();
+        if (theme == lastPaletteTheme && customAccent == lastCustomAccent) return;
+        lastPaletteTheme = theme;
+        lastCustomAccent = customAccent;
+
+        WIN_BG = 0xC4131419; WIN_EDGE = 0x26FFFFFF; SIDEBAR = 0x0FFFFFFF;
+        CONTENT = 0x06FFFFFF; HEADER_BG = 0x0AFFFFFF; FIELD = 0x0FFFFFFF;
+        FIELD_HOV = 0x1AFFFFFF; FIELD_EDGE = 0x1CFFFFFF; ROW_HOVER = 0x16FFFFFF;
+        ROW_SEL = 0x330A84FF; CHIP = 0x1AFFFFFF; SWITCH_OFF = 0x33FFFFFF;
+        TRACK = 0x30FFFFFF; BORDER = 0x26FFFFFF; STROKE = 0x14FFFFFF;
+        STROKE_SOFT = 0x0AFFFFFF; ACCENT = 0xFF0A84FF; ACCENT2 = 0xFF64D2FF;
+        ACCENT_SOFT = 0x400A84FF; TEXT = 0xFFFFFFFF; TEXT_SOFT = 0xFFC7CBD1;
+        TEXT_DIM = 0xFF9BA1AA; MUTED = 0xFF8A8F98;
+
+        if (theme == 1) {
+            WIN_BG = 0xD50D1727; WIN_EDGE = 0x388BCFFF; SIDEBAR = 0x201A2E45;
+            CONTENT = 0x0C8BBFFF; HEADER_BG = 0x162A4563; FIELD = 0x182C4764;
+            FIELD_HOV = 0x2B3D6590; FIELD_EDGE = 0x326DA6D8; ROW_HOVER = 0x244A82B8;
+            ROW_SEL = 0x554F9CFF; CHIP = 0x243B5C7C; SWITCH_OFF = 0x445B7795;
+            TRACK = 0x3F9BBBE0; BORDER = 0x3A79B8E8; STROKE = 0x2B7DB8E8;
+            STROKE_SOFT = 0x167DB8E8; ACCENT = 0xFF4F9CFF; ACCENT2 = 0xFF8AD8FF;
+            ACCENT_SOFT = 0x554F9CFF; TEXT_SOFT = 0xFFD3E2F2; TEXT_DIM = 0xFF9BB0C8;
+            MUTED = 0xFF8CA3BC;
+        } else if (theme == 2) {
+            WIN_BG = 0xF0EDF2F7; WIN_EDGE = 0x66FFFFFF; SIDEBAR = 0x22FFFFFF;
+            CONTENT = 0x08FFFFFF; HEADER_BG = 0x35FFFFFF; FIELD = 0x22FFFFFF;
+            FIELD_HOV = 0x44FFFFFF; FIELD_EDGE = 0x3A75839A; ROW_HOVER = 0x22728BA8;
+            ROW_SEL = 0x333A8DE8; CHIP = 0x2BFFFFFF; SWITCH_OFF = 0x33707F91;
+            TRACK = 0x38708092; BORDER = 0x44708092; STROKE = 0x32708092;
+            STROKE_SOFT = 0x1C708092; ACCENT = 0xFF2878D0; ACCENT2 = 0xFF42A5E8;
+            ACCENT_SOFT = 0x442878D0; TEXT = 0xFF202733; TEXT_SOFT = 0xFF354153;
+            TEXT_DIM = 0xFF5D6B7B; MUTED = 0xFF68788B;
+        } else if (theme == 3) {
+            Color custom = new Color(customAccent);
+            ACCENT = 0xFF000000 | customAccent;
+            ACCENT2 = 0xFF000000 | (custom.brighter().getRGB() & 0x00FFFFFF);
+            ACCENT_SOFT = withAlpha(ACCENT, 0.25F);
+            ROW_SEL = withAlpha(ACCENT, 0.20F);
+        }
+    }
 
     private int accent() {
         return ACCENT;
@@ -1238,6 +1291,7 @@ public final class StarsClickGui extends ClickGui {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        applyPalette();
         mc.getFramebuffer().bindFramebuffer(false);
         drawBlurBackground();
         ScaledResolution res = new ScaledResolution(this.mc);
