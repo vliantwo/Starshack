@@ -36,7 +36,7 @@ public final class StarsClickGui extends ClickGui {
     // ------------------------------------------------------------------
     // palette
     // ------------------------------------------------------------------
-    private static final int OVERLAY = 0x4D000000;      // desktop dim behind the frosted window
+    private static int OVERLAY = 0x4D000000;      // desktop dim behind the frosted window
     private static int WIN_BG = 0xC4131419;       // window material: 77% -> frosted glass (the world tints it, that is what translucency means)
     private static int WIN_EDGE = 0x26FFFFFF;     // window hairline
     private static int SIDEBAR = 0x0FFFFFFF;      // sidebar material
@@ -140,6 +140,7 @@ public final class StarsClickGui extends ClickGui {
         lastPaletteTheme = theme;
         lastCustomAccent = customAccent;
 
+        OVERLAY = 0x4D000000;
         WIN_BG = 0xC4131419; WIN_EDGE = 0x26FFFFFF; SIDEBAR = 0x0FFFFFFF;
         CONTENT = 0x06FFFFFF; HEADER_BG = 0x0AFFFFFF; FIELD = 0x0FFFFFFF;
         FIELD_HOV = 0x1AFFFFFF; FIELD_EDGE = 0x1CFFFFFF; ROW_HOVER = 0x16FFFFFF;
@@ -150,6 +151,7 @@ public final class StarsClickGui extends ClickGui {
         TEXT_DIM = 0xFF9BA1AA; MUTED = 0xFF8A8F98;
 
         if (theme == 1) {
+            OVERLAY = 0x60030A15;
             WIN_BG = 0xD50D1727; WIN_EDGE = 0x388BCFFF; SIDEBAR = 0x201A2E45;
             CONTENT = 0x0C8BBFFF; HEADER_BG = 0x162A4563; FIELD = 0x182C4764;
             FIELD_HOV = 0x2B3D6590; FIELD_EDGE = 0x326DA6D8; ROW_HOVER = 0x244A82B8;
@@ -159,6 +161,7 @@ public final class StarsClickGui extends ClickGui {
             ACCENT_SOFT = 0x554F9CFF; TEXT_SOFT = 0xFFD3E2F2; TEXT_DIM = 0xFF9BB0C8;
             MUTED = 0xFF8CA3BC;
         } else if (theme == 2) {
+            OVERLAY = 0x26000000;
             WIN_BG = 0xF0EDF2F7; WIN_EDGE = 0x66FFFFFF; SIDEBAR = 0x22FFFFFF;
             CONTENT = 0x08FFFFFF; HEADER_BG = 0x35FFFFFF; FIELD = 0x22FFFFFF;
             FIELD_HOV = 0x44FFFFFF; FIELD_EDGE = 0x3A75839A; ROW_HOVER = 0x22728BA8;
