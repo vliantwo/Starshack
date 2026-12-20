@@ -35,7 +35,6 @@ public class WebSocket {
         WebSocketClient websocket = httpHeaders == null
                 ? new WebSocketClient(target) {
                     @Override public void onOpen(ServerHandshake handshake) {
-                        reserveSlot();
                         WebSocket.this.onOpen(handshake.getHttpStatus(), handshake.getHttpStatusMessage());
                     }
                     @Override public void onMessage(String message) {
@@ -46,7 +45,10 @@ public class WebSocket {
                         releaseSlot();
                         WebSocket.this.onClose(code, reason, remote);
                     }
-                    @Override public void onError(Exception ex) { WebSocket.this.onError(ex); }
+                    @Override public void onError(Exception ex) {
+                        releaseSlot();
+                        WebSocket.this.onError(ex);
+                    }
                 }
                 : new WebSocketClient(target, httpHeaders) {
                     @Override public void onOpen(ServerHandshake handshake) {
@@ -67,17 +69,15 @@ public class WebSocket {
         return websocket;
     }
 
-    private synchronized void reserveSlot() {
-        if (slotReserved) return;
+    private synchronized boolean reserveSlot() {
+        if (slotReserved) return true;
         int current;
         do {
             current = ACTIVE_CONNECTIONS.get();
-            if (current >= MAX_CONNECTIONS) {
-                client.close();
-                return;
-            }
+            if (current >= MAX_CONNECTIONS) return false;
         } while (!ACTIVE_CONNECTIONS.compareAndSet(current, current + 1));
         slotReserved = true;
+        return true;
     }
 
     private synchronized void releaseSlot() {
@@ -97,16 +97,31 @@ public class WebSocket {
             Utils.sendMessage("&cFailed to connect to websockets, websockets are not enabled.");
             return false;
         }
+        if (!reserveSlot()) {
+            Utils.sendMessage("&cWebSocket connection limit reached (2 active connections).");
+            return false;
+        }
         if (block) {
             try {
-                return client.connectBlocking(10, TimeUnit.SECONDS);
+                boolean connected = client.connectBlocking(10, TimeUnit.SECONDS);
+                if (!connected) releaseSlot();
+                return connected;
             } catch (InterruptedException ex) {
+                releaseSlot();
                 Thread.currentThread().interrupt();
                 throw new RuntimeException(ex);
+            } catch (RuntimeException ex) {
+                releaseSlot();
+                throw ex;
             }
         }
-        client.connect();
-        return !client.isClosed();
+        try {
+            client.connect();
+            return !client.isClosed();
+        } catch (RuntimeException ex) {
+            releaseSlot();
+            throw ex;
+        }
     }
 
     public synchronized void send(String message) {
