@@ -37,8 +37,8 @@ public class WebSocket {
             for (Map.Entry<String, String> header : httpHeaders.entrySet()) {
                 String name = header.getKey(), value = header.getValue();
                 if (name == null || value == null || name.length() > 256 || value.length() > 8192
-                        || name.indexOf('\\r') >= 0 || name.indexOf('\\n') >= 0
-                        || value.indexOf('\\r') >= 0 || value.indexOf('\\n') >= 0) {
+                        || name.indexOf('\r') >= 0 || name.indexOf('\n') >= 0
+                        || value.indexOf('\r') >= 0 || value.indexOf('\n') >= 0) {
                     throw new IllegalArgumentException("Invalid WebSocket header.");
                 }
             }
