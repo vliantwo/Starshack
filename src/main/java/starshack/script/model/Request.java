@@ -12,11 +12,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import java.io.ByteArrayOutputStream;
+import java.util.concurrent.TimeUnit;
 
 public class Request {
-    private static final int MAX_RESPONSE_CHARS = 5 * 1024 * 1024;
+    private static final int MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
     private static final int MAX_REQUEST_BYTES = 1024 * 1024;
     private static final int MAX_HEADERS = 32;
     private static final int MAX_TIMEOUT_MS = 10000;
