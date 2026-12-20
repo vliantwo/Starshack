@@ -1,6 +1,5 @@
 package starshack.socket;
 
-import starshack.module.Module;
 
 import java.io.*;
 import java.net.Socket;
@@ -77,9 +76,7 @@ public class ClientHandler implements Runnable {
      * 新客户端连入时推送一次全量模块状态
      */
     public void sendFullState() {
-        for (Module m : SocketBridge.getModules()) {
-            send("STATE " + SocketBridge.getModuleName(m) + " " + SocketBridge.isEnabled(m));
-        }
+        SocketBridge.sendFullState(this);
     }
 
     public void close() {
