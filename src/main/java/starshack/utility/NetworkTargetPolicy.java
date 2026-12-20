@@ -14,7 +14,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Restricts script-originated network connections to public Internet endpoints.
+ * Restricts outbound network connections to public Internet endpoints.
  * This is a best-effort DNS check; Java's URL/WebSocket clients resolve again
  * when connecting, so it is not a complete defence against DNS rebinding.
  */
