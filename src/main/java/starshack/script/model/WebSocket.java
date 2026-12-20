@@ -117,8 +117,11 @@ public class WebSocket {
                     @Override public void onMessage(String message) {
                         if (message != null && message.getBytes(StandardCharsets.UTF_8).length <= MAX_MESSAGE_BYTES) WebSocket.this.onMessage(message);
                         else {
-                            WebSocket.this.onError(new IllegalArgumentException("WebSocket message exceeds 64 KB."));
-                            WebSocket.this.close(false);
+                            try {
+                                WebSocket.this.onError(new IllegalArgumentException("WebSocket message exceeds 64 KB."));
+                            } finally {
+                                WebSocket.this.close(false);
+                            }
                         }
                     }
                     @Override public void onClose(int code, String reason, boolean remote) {
