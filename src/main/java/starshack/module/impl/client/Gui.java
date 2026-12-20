@@ -4,6 +4,7 @@ import starshack.Stars;
 import starshack.clickgui.StarsClickGui;
 import starshack.module.Module;
 import starshack.module.setting.impl.ButtonSetting;
+import starshack.module.setting.impl.ColorSetting;
 import starshack.module.setting.impl.SliderSetting;
 import starshack.utility.Utils;
 import starshack.utility.font.FontManager;
@@ -17,7 +18,9 @@ public class Gui extends Module {
     public static SliderSetting starsDesign;
     public static SliderSetting backgroundBlur;
     public static SliderSetting scrollSpeed;
-    public static SliderSetting useStarsGui;           // ★ 新增：0=Classic, 1=Stars
+    public static SliderSetting useStarsGui;           // 0=Classic, 1=Stars
+    public static SliderSetting starsTheme;
+    public static ColorSetting starsAccent;
     public static ButtonSetting removePlayerModel;
     public static ButtonSetting darkBackground;
     public static ButtonSetting removeWatermark;
@@ -30,7 +33,10 @@ public class Gui extends Module {
         this.registerSetting(font = new SliderSetting("Font", FontManager.getDefaultEclipseFontOptionIndex(), GUI_FONT_OPTIONS));
         this.registerSetting(backgroundBlur = new SliderSetting("Background blur", "%", 0, 0, 100, 1));
         this.registerSetting(scrollSpeed = new SliderSetting("Scroll speed", 20, 2, 90, 1));
-        this.registerSetting(useStarsGui = new SliderSetting("GUI style", 1, new String[]{"Classic", "Stars"}));  // ★ 默认 1=Stars
+        this.registerSetting(useStarsGui = new SliderSetting("GUI style", 1, new String[]{"Classic", "Stars"}));
+        this.registerSetting(starsTheme = new SliderSetting("Stars theme", 0,
+                new String[]{"Dark", "Midnight", "Light", "Custom"}));
+        this.registerSetting(starsAccent = new ColorSetting("Custom accent", 79, 156, 255));
         this.registerSetting(darkBackground = new ButtonSetting("Dark background", true));
         this.registerSetting(rainBowOutlines = new ButtonSetting("Rainbow outlines", true));
         this.registerSetting(removePlayerModel = new ButtonSetting("Remove player model", false));
@@ -38,7 +44,15 @@ public class Gui extends Module {
     }
 
     @Override
+    public void guiUpdate() {
+        if (starsAccent != null && starsTheme != null) {
+            starsAccent.setVisible((int) starsTheme.getInput() == 3, this);
+        }
+    }
+
+    @Override
     public void onEnable() {
+        guiUpdate();
         if (Utils.nullCheck() && mc.currentScreen == null) {
             if (useStarsGui != null && (int) useStarsGui.getInput() == 1) {
                 // ★ 新界面：直接 new，不用 Stars.clickGui 单例
