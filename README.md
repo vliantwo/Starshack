@@ -137,8 +137,9 @@ The external GUI must read that file and send `AUTH <token>` as its **first**
 line after connecting. It should wait for `AUTH_OK` before sending commands.
 The token is regenerated each time the bridge starts and removed when the bridge
 stops normally. Connections that do not authenticate are closed; the bridge also
-limits concurrent GUI connections and command-line length. Authenticated clients
-that remain idle for five minutes are disconnected.
+limits concurrent GUI connections, command-line length, and each authenticated
+client to 60 commands per 10 seconds. Authenticated clients that remain idle for
+five minutes are disconnected.
 
 Older external GUI clients that do not implement this handshake must be updated.
 The token file protects against unauthenticated local connections, but it is not
@@ -189,6 +190,10 @@ headers (32 maximum), and 20 outgoing sends per 10 seconds. Non-blocking
 connection attempts are closed if they do not open within 15 seconds. Incoming
 messages and protocol frames larger than 64 KB are rejected by the WebSocket
 decoder and the connection is closed.
+
+`Request.fetch()` performs blocking network I/O and must be called inside
+`client.async()`; calls from the Minecraft thread are rejected. `client.sleep()`
+is also restricted to background threads.
 
 WebSocket callbacks (`onOpen`, `onMessage`, `onClose`, and `onError`) run on the
 WebSocket worker thread, not the Minecraft client thread. Do not call Minecraft-
