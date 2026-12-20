@@ -19,6 +19,7 @@ public class WebSocket {
 
     private final WebSocketClient client;
     private volatile boolean slotReserved;
+    private boolean connectStarted;
     private long sendWindowStart;
     private int sendsInWindow;
 
@@ -105,15 +106,17 @@ public class WebSocket {
     public void onClose(int code, String reason, boolean remote) { }
     public void onError(Exception ex) { }
 
-    public boolean connect(boolean block) {
+    public synchronized boolean connect(boolean block) {
         if (!Manager.enableWebSockets.isToggled()) {
             Utils.sendMessage("&cFailed to connect to websockets, websockets are not enabled.");
             return false;
         }
+        if (connectStarted) return false;
         if (!reserveSlot()) {
             Utils.sendMessage("&cWebSocket connection limit reached (2 active connections).");
             return false;
         }
+        connectStarted = true;
         if (block) {
             try {
                 boolean connected = client.connectBlocking(10, TimeUnit.SECONDS);
