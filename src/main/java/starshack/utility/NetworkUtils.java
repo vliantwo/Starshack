@@ -98,7 +98,7 @@ public class NetworkUtils {
                         }
                         body.append(line);
                         if (appendNewline) {
-                            body.append('\\n');
+                            body.append('\n');
                         }
                     }
                     return body.toString();
