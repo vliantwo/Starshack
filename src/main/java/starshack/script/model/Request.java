@@ -3,8 +3,13 @@ package starshack.script.model;
 import starshack.script.Manager;
 import starshack.utility.Utils;
 
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -12,8 +17,11 @@ import java.util.List;
 import java.util.Map;
 
 public class Request {
-    /** 响应体最大字符数，防止恶意/超大响应耗尽内存 */
     private static final int MAX_RESPONSE_CHARS = 5 * 1024 * 1024;
+    private static final int MAX_REQUEST_BYTES = 1024 * 1024;
+    private static final int MAX_HEADERS = 32;
+    private static final int MAX_TIMEOUT_MS = 15000;
+    private static final int MAX_REDIRECTS = 3;
 
     public String method;
     public String url;
@@ -23,36 +31,51 @@ public class Request {
     public int readTimeout;
     public String content;
 
-
     public Request(String method, String URL) {
         this.headers = new ArrayList<>();
         this.content = "";
-        this.method = (method.equals("POST") || method.equals("GET")) ? method : "GET";
+        this.method = ("POST".equals(method) || "GET".equals(method)) ? method : "GET";
         this.url = URL;
         this.userAgent = "";
         this.readTimeout = 5000;
         this.connectionTimeout = 5000;
-
     }
 
     public void addHeader(final String header, final String value) {
+        if (header == null || value == null || headers.size() >= MAX_HEADERS
+                || header.length() > 256 || value.length() > 8192
+                || header.indexOf('\r') >= 0 || header.indexOf('\n') >= 0
+                || value.indexOf('\r') >= 0 || value.indexOf('\n') >= 0) {
+            throw new IllegalArgumentException("Invalid or excessive HTTP header.");
+        }
         this.headers.add(new String[]{header, value});
     }
 
     public void setUserAgent(String userAgent) {
-        this.userAgent = userAgent;
+        if (userAgent != null && userAgent.length() > 512) {
+            throw new IllegalArgumentException("User-Agent is too long.");
+        }
+        this.userAgent = userAgent == null ? "" : userAgent;
     }
 
     public void setConnectTimeout(int timeout) {
-        this.connectionTimeout = timeout;
+        this.connectionTimeout = clampTimeout(timeout);
     }
 
     public void setReadTimeout(int timeout) {
-        this.readTimeout = timeout;
+        this.readTimeout = clampTimeout(timeout);
+    }
+
+    private static int clampTimeout(int timeout) {
+        if (timeout <= 0) return MAX_TIMEOUT_MS;
+        return Math.min(timeout, MAX_TIMEOUT_MS);
     }
 
     public void setContent(String content) {
-        this.content = content;
+        if (content != null && content.getBytes(StandardCharsets.UTF_8).length > MAX_REQUEST_BYTES) {
+            throw new IllegalArgumentException("HTTP request body exceeds 1 MB.");
+        }
+        this.content = content == null ? "" : content;
     }
 
     public Response fetch() {
@@ -60,79 +83,95 @@ public class Request {
             Utils.sendMessage("&cFailed to send http request, http requests are not enabled.");
             return new Response(404, "");
         }
-
-        if (this.url.isEmpty()) {
-            return null;
-        }
+        if (this.url == null || this.url.isEmpty()) return null;
 
         HttpURLConnection con = null;
         try {
-            URL urlObj = new URL(this.url);
-            con = (HttpURLConnection) urlObj.openConnection();
-            con.setRequestMethod(this.method);
-            con.setConnectTimeout(this.connectionTimeout);
-            con.setReadTimeout(this.readTimeout);
-            con.setRequestProperty("User-Agent", this.userAgent.isEmpty() ? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" : this.userAgent);
+            URI current = NetworkTargetPolicy.validate(this.url, "https");
+            for (int redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
+                URL target = current.toURL();
+                con = (HttpURLConnection) target.openConnection();
+                con.setInstanceFollowRedirects(false);
+                con.setRequestMethod(this.method);
+                con.setConnectTimeout(clampTimeout(this.connectionTimeout));
+                con.setReadTimeout(clampTimeout(this.readTimeout));
+                con.setRequestProperty("User-Agent", this.userAgent.isEmpty()
+                        ? "StarShack-Script/1.0" : this.userAgent);
 
-            for (String[] h : this.headers) {
-                con.setRequestProperty(h[0], h[1]);
-            }
-
-            if (this.method.equals("POST") && !this.content.isEmpty()) {
-                con.setDoOutput(true);
-                byte[] out = this.content.getBytes(StandardCharsets.UTF_8);
-                con.setFixedLengthStreamingMode(out.length);
-                con.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                con.connect();
-
-                try (OutputStream os = con.getOutputStream()) {
-                    os.write(out);
+                for (String[] header : this.headers) {
+                    con.setRequestProperty(header[0], header[1]);
                 }
-            }
 
-            String contents = "";
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream(), StandardCharsets.UTF_8))) {
-                contents = readBounded(br);
-            } catch (IOException er1) {
-                InputStream es = con.getErrorStream();
-                if (es != null) {
-                    try (BufferedReader br = new BufferedReader(new InputStreamReader(es, StandardCharsets.UTF_8))) {
-                        contents = readBounded(br);
+                if ("POST".equals(this.method) && !this.content.isEmpty()) {
+                    byte[] out = this.content.getBytes(StandardCharsets.UTF_8);
+                    if (out.length > MAX_REQUEST_BYTES) throw new IOException("Request body too large.");
+                    con.setDoOutput(true);
+                    con.setFixedLengthStreamingMode(out.length);
+                    if (!hasContentType()) {
+                        con.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                    }
+                    try (OutputStream os = con.getOutputStream()) {
+                        os.write(out);
                     }
                 }
-            }
 
-            List<String[]> respHeaders = new ArrayList<>();
-            for (Map.Entry<String, List<String>> e : con.getHeaderFields().entrySet()) {
-                if (e.getKey() == null) {
+                int status = con.getResponseCode();
+                if (status == HttpURLConnection.HTTP_MOVED_PERM
+                        || status == HttpURLConnection.HTTP_MOVED_TEMP
+                        || status == HttpURLConnection.HTTP_SEE_OTHER
+                        || status == 307 || status == 308) {
+                    String location = con.getHeaderField("Location");
+                    con.disconnect();
+                    con = null;
+                    if (location == null || redirects == MAX_REDIRECTS) {
+                        throw new IOException("Too many or invalid HTTPS redirects.");
+                    }
+                    current = NetworkTargetPolicy.validate(current.resolve(location).toString(), "https");
                     continue;
                 }
-                for (String v : e.getValue()) {
-                    respHeaders.add(new String[]{e.getKey(), v});
-                }
-            }
 
-            return new Response(con.getResponseCode(), contents, respHeaders);
-        } catch (IOException ignored) {
-        } finally {
-            if (con != null) {
-                con.disconnect();
+                String contents = "";
+                InputStream stream = status >= 400 ? con.getErrorStream() : con.getInputStream();
+                if (stream != null) {
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        contents = readBounded(reader);
+                    }
+                }
+                List<String[]> responseHeaders = new ArrayList<>();
+                for (Map.Entry<String, List<String>> entry : con.getHeaderFields().entrySet()) {
+                    if (entry.getKey() == null || entry.getValue() == null) continue;
+                    for (String value : entry.getValue()) {
+                        responseHeaders.add(new String[]{entry.getKey(), value});
+                    }
+                }
+                return new Response(status, contents, responseHeaders);
             }
+        } catch (Exception ex) {
+            System.err.println("[StarShack] Script HTTP request blocked or failed: " + ex.getMessage());
+        } finally {
+            if (con != null) con.disconnect();
         }
         return null;
     }
 
-    /** 读取响应体，超过上限即中止，避免无上限缓冲导致 OOM */
-    private static String readBounded(BufferedReader br) throws IOException {
-        StringBuilder sb = new StringBuilder();
-        String line;
-        while ((line = br.readLine()) != null) {
-            if (sb.length() + line.length() > MAX_RESPONSE_CHARS) {
-                throw new IOException("HTTP response exceeds " + MAX_RESPONSE_CHARS + " characters");
-            }
-            sb.append(line);
+    private boolean hasContentType() {
+        for (String[] header : headers) {
+            if ("Content-Type".equalsIgnoreCase(header[0])) return true;
         }
-        return sb.toString();
+        return false;
+    }
+
+    private static String readBounded(BufferedReader reader) throws IOException {
+        StringBuilder result = new StringBuilder();
+        char[] buffer = new char[4096];
+        int count;
+        while ((count = reader.read(buffer)) != -1) {
+            if (result.length() + count > MAX_RESPONSE_CHARS) {
+                throw new IOException("HTTP response exceeds 5 MB.");
+            }
+            result.append(buffer, 0, count);
+        }
+        return result.toString();
     }
 
     @Override
