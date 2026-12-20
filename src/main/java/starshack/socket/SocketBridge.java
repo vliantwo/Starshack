@@ -226,7 +226,7 @@ public class SocketBridge {
         if (mc != null) {
             mc.addScheduledTask(task);
         } else {
-            task.run();
+            System.err.println("[SocketBridge] Dropped a game-state task because Minecraft is not initialized.");
         }
     }
 
