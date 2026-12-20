@@ -137,7 +137,8 @@ The external GUI must read that file and send `AUTH <token>` as its **first**
 line after connecting. It should wait for `AUTH_OK` before sending commands.
 The token is regenerated each time the bridge starts and removed when the bridge
 stops normally. Connections that do not authenticate are closed; the bridge also
-limits concurrent GUI connections and command-line length.
+limits concurrent GUI connections and command-line length. Authenticated clients
+that remain idle for five minutes are disconnected.
 
 Older external GUI clients that do not implement this handshake must be updated.
 The token file protects against unauthenticated local connections, but it is not
@@ -192,7 +193,10 @@ decoder and the connection is closed.
 WebSocket callbacks (`onOpen`, `onMessage`, `onClose`, and `onError`) run on the
 WebSocket worker thread, not the Minecraft client thread. Do not call Minecraft-
 facing APIs directly from those callbacks; use `client.runOnMainThread(...)`
-when game state or GUI work is needed.
+when game state or GUI work is needed. Avoid `connect(true)` and `close(true)` on
+the Minecraft thread: blocking connect is limited to 10 seconds, while blocking
+close waits for the peer's close handshake. Use the non-blocking variants from
+game callbacks.
 
 The address check resolves hostnames and rejects a hostname if any returned
 address is local, private, or reserved. The underlying Java HTTP and WebSocket
@@ -216,7 +220,10 @@ Calling these guarded APIs directly from a `client.async()` worker throws an
 Schedule game work with `client.runOnMainThread(() -> { ... })`; keep blocking
 I/O and other background work inside `client.async()`. Some non-game helpers
 (such as logging, sleeping, and runtime memory queries) remain usable from worker
-threads. This is a targeted API guard, **not a complete thread-safety boundary**:
+threads. Built-in HTTP text and image downloads are bounded to 5 MB, use connection
+and read timeouts, and enforce a 30-second total deadline. The legacy text download
+helper no longer transmits a hardware identifier; its old boolean parameter remains
+only for source compatibility. This is a targeted API guard, **not a complete thread-safety boundary**:
 scripts may still access Java or Minecraft objects through other exposed paths,
 and event callbacks must be checked according to their actual dispatch thread.
 
