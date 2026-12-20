@@ -124,6 +124,34 @@ Click the **Search...** bar at the top of the module list and type — modules a
 
 ---
 
+## 🔐 Local Socket Bridge Security
+
+The local GUI bridge listens only on `127.0.0.1` and now requires a per-launch
+authentication token. When the bridge starts, StarShack writes the token to:
+
+```
+.minecraft/starshack/socket.token
+```
+
+The external GUI must read that file and send `AUTH <token>` as its **first**
+line after connecting. It should wait for `AUTH_OK` before sending commands.
+The token is regenerated each time the bridge starts and removed when the bridge
+stops normally. Connections that do not authenticate are closed; the bridge also
+limits concurrent GUI connections and command-line length.
+
+Older external GUI clients that do not implement this handshake must be updated.
+The token file protects against unauthenticated local connections, but it is not
+a defense against malware or another process running with the same operating
+system user account, which may be able to read the token file.
+
+## ⚠️ Script Trust Warning
+
+StarShack's Java script loader applies a class-reference filter, but this is **not
+a secure sandbox**. Java scripts execute inside the Minecraft process and may
+reach capabilities through APIs and objects already available to them. Only run
+scripts from sources you trust. Do not use the class loader as a security
+boundary for untrusted scripts.
+
 ## 📜 Legal & License
 
 StarShack is free software, licensed under the **GNU General Public License v3.0 (GPLv3)**.
