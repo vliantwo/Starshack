@@ -1,6 +1,5 @@
 package starshack.utility;
 
-import starshack.utility.system.SystemUtils;
 import starshack.script.model.NetworkTargetPolicy;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import org.apache.commons.io.IOUtils;
@@ -9,7 +8,6 @@ import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.ByteArrayOutputStream;
 import java.io.StringReader;
 import java.net.HttpURLConnection;
@@ -50,9 +48,10 @@ public class NetworkUtils {
         try {
             URL url = new URL(_url);
             con = (HttpURLConnection) url.openConnection();
-            if (sendHardwareId) {
-                con.setRequestProperty("id", SystemUtils.getHardwareIdForLoad(_url));
-            }
+            con.setConnectTimeout(5000);
+            con.setReadTimeout(10000);
+            // sendHardwareId is retained for source compatibility only; no device
+            // identifier is transmitted by this method.
             contents = getTextFromConnection(con, appendNewline);
         } catch (IOException ignored) {
         } finally {
@@ -148,33 +147,27 @@ public class NetworkUtils {
     public static String getTextFromConnection(HttpURLConnection connection, boolean appendIndent) {
         if (connection != null) {
             try {
-                BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8));
-
-                String result;
-                try {
-                    StringBuilder stringBuilder = new StringBuilder();
-
-                    String input;
-                    while ((input = bufferedReader.readLine()) != null) {
-                        if (stringBuilder.length() + input.length() > MAX_TEXT_CHARS) {
-                            return "";
-                        }
-                        stringBuilder.append(input + (appendIndent ? "\n" : ""));
-                    }
-
-                    String res = stringBuilder.toString();
-                    connection.disconnect();
-
-                    result = res;
-                } finally {
-                    bufferedReader.close();
+                connection.setReadTimeout(10000);
+                final long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+                byte[] responseBytes;
+                try (InputStream input = connection.getInputStream()) {
+                    responseBytes = readBoundedBytes(input, deadlineNanos);
                 }
-
-                return result;
+                BufferedReader bufferedReader = new BufferedReader(
+                        new StringReader(new String(responseBytes, StandardCharsets.UTF_8)));
+                StringBuilder stringBuilder = new StringBuilder();
+                String input;
+                while ((input = bufferedReader.readLine()) != null) {
+                    if (stringBuilder.length() + input.length() > MAX_TEXT_CHARS) return "";
+                    stringBuilder.append(input);
+                    if (appendIndent) stringBuilder.append('\n');
+                }
+                return stringBuilder.toString();
             } catch (Exception ignored) {
+            } finally {
+                connection.disconnect();
             }
         }
-
         return "";
     }
 
