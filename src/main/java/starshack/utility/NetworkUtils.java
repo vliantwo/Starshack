@@ -207,7 +207,12 @@ public class NetworkUtils {
                         if (newLocation == null || newLocation.isEmpty() || redirects == MAX_REDIRECTS) {
                             return null;
                         }
-                        url = NetworkTargetPolicy.validateHttpTarget(new URL(url, newLocation).toString()).toURL();
+                        URL redirectedUrl = NetworkTargetPolicy.validateHttpTarget(new URL(url, newLocation).toString()).toURL();
+                        if ("https".equalsIgnoreCase(url.getProtocol())
+                                && !"https".equalsIgnoreCase(redirectedUrl.getProtocol())) {
+                            return null;
+                        }
+                        url = redirectedUrl;
                         continue;
                     }
                     if (responseCode < 200 || responseCode >= 300) {
@@ -238,7 +243,12 @@ public class NetworkUtils {
                     if (imageURL.isEmpty()) {
                         return null;
                     }
-                    url = NetworkTargetPolicy.validateHttpTarget(new URL(url, imageURL).toString()).toURL();
+                    URL imageTarget = NetworkTargetPolicy.validateHttpTarget(new URL(url, imageURL).toString()).toURL();
+                    if ("https".equalsIgnoreCase(url.getProtocol())
+                            && !"https".equalsIgnoreCase(imageTarget.getProtocol())) {
+                        return null;
+                    }
+                    url = imageTarget;
                 } finally {
                     connection.disconnect();
                     connection = null;
