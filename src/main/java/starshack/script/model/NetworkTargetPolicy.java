@@ -45,6 +45,26 @@ final class NetworkTargetPolicy {
         }
     }
 
+
+    static void validateHeader(String name, String value, int maxNameLength, int maxValueLength) {
+        if (name == null || value == null || name.isEmpty() || name.length() > maxNameLength || value.length() > maxValueLength) {
+            throw new IllegalArgumentException("Invalid or excessive network header.");
+        }
+        for (int i = 0; i < name.length(); i++) {
+            char ch = name.charAt(i);
+            boolean token = (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || "!#$%&'*+-.^_`|~".indexOf(ch) >= 0;
+            if (!token) throw new IllegalArgumentException("Invalid network header name.");
+        }
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            if ((ch < 32 && ch != '\t') || ch == 127) throw new IllegalArgumentException("Invalid network header value.");
+        }
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        if ("host".equals(lower) || "content-length".equals(lower) || "transfer-encoding".equals(lower) || "connection".equals(lower) || "proxy-authorization".equals(lower) || "proxy-connection".equals(lower) || "upgrade".equals(lower) || "sec-websocket-key".equals(lower) || "sec-websocket-version".equals(lower) || "sec-websocket-extensions".equals(lower) || "sec-websocket-protocol".equals(lower)) {
+            throw new IllegalArgumentException("The " + name + " header is controlled by the network client.");
+        }
+    }
+
     private static boolean isPublicAddress(InetAddress address) {
         if (address.isAnyLocalAddress() || address.isLoopbackAddress()
                 || address.isLinkLocalAddress() || address.isSiteLocalAddress()
