@@ -437,7 +437,7 @@ public class ScriptManager {
     }
 
     public int invokeBoolean(String methodName, Module module, Object... args) {
-        for (Map.Entry<Script, Module> entry : this.scripts.entrySet()) {
+        for (Map.Entry<Script, Module> entry : snapshotScripts()) {
             if (entry.getValue().canBeEnabled() && entry.getValue().isEnabled() && entry.getValue().equals(module)) {
                 int c = entry.getKey().getBoolean(methodName, args);
                 if (c != -1) {
@@ -450,7 +450,7 @@ public class ScriptManager {
 
 
     public Float[] invokeFloatArray(String method, Module module, Object... args) {
-        for (Map.Entry<Script, Module> entry : this.scripts.entrySet()) {
+        for (Map.Entry<Script, Module> entry : snapshotScripts()) {
             if (entry.getValue().canBeEnabled() && entry.getValue().isEnabled() && entry.getValue().equals(module)) {
                 Float[] val = entry.getKey().getFloatArray(method, args);
                 if (val != null) {
