@@ -7,6 +7,9 @@ import starshack.module.setting.impl.TextSetting;
 import starshack.utility.NetworkUtils;
 import starshack.utility.Utils;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiYesNo;
+import net.minecraft.client.gui.GuiYesNoCallback;
 import net.minecraftforge.common.MinecraftForge;
 
 import javax.tools.JavaCompiler;
@@ -26,6 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.net.URL;
 import java.util.regex.Matcher;
 
 public class ScriptManager {
@@ -137,8 +141,9 @@ public class ScriptManager {
                         if (cachedHash != null && cachedHash.equals(hash)) {
                             continue; // No changes detected, skip parsing
                         }
-                        parseFile(scriptFile);
-                        loadedHashes.put(scriptFile.getName(), hash);
+                        if (parseFile(scriptFile)) {
+                            loadedHashes.put(scriptFile.getName(), hash);
+                        }
                     }
                 }
             }
@@ -175,10 +180,6 @@ public class ScriptManager {
         if (file.getName().startsWith("_") || !file.getName().endsWith(".java")) {
             return false;
         }
-        String scriptName = file.getName().replace(".java", "");
-        if (scriptName.isEmpty()) {
-            return false;
-        }
         StringBuilder scriptContents = new StringBuilder();
         try (BufferedReader bufferedReader = new BufferedReader(new FileReader(file))) {
             String line;
@@ -187,30 +188,69 @@ public class ScriptManager {
             }
         } catch (Exception ex) {
             ex.printStackTrace();
+            return false;
         }
         if (scriptContents.length() == 0) {
             return false;
         }
-        List<String> topLevelLines = Utils.getTopLevelLines(scriptContents.toString());
-        for (String line : topLevelLines) {
+        return processScriptContents(file, scriptContents.toString());
+    }
+
+    /**
+     * Remote source is never fetched or executed until the user confirms each URL.
+     */
+    private boolean processScriptContents(final File file, final String contents) {
+        List<String> topLevelLines = Utils.getTopLevelLines(contents);
+        for (final String line : topLevelLines) {
             if (line.startsWith("load - \"") && line.endsWith("\"")) {
-                String url = line.substring("load - \"".length(), line.length() - 1);
-                // 第三个参数 sendHardwareId 置为 false：不在请求头附带任何设备标识。
-                // StarShack 以隐私优先为卖点，不向脚本来源方发送可识别本机的信息。
-                String externalContents = NetworkUtils.getTextFromURL(url, true, false);
-                if (externalContents.isEmpty()) {
-                    break;
+                final String url = line.substring("load - \"".length(), line.length() - 1).trim();
+                try {
+                    URL parsedUrl = new URL(url);
+                    if (!"https".equalsIgnoreCase(parsedUrl.getProtocol()) || parsedUrl.getHost().isEmpty()) {
+                        Utils.sendMessage("&cRemote scripts require a valid HTTPS URL.");
+                        return false;
+                    }
+                } catch (Exception invalidUrl) {
+                    Utils.sendMessage("&cInvalid remote script URL.");
+                    return false;
                 }
-                int loadIndex = scriptContents.indexOf(line);
-                if (loadIndex != -1) {
-                    scriptContents.replace(loadIndex, loadIndex + line.length(), externalContents);
-                }
+
+                final GuiScreen previousScreen = mc.currentScreen;
+                final String displayUrl = url.length() > 100 ? url.substring(0, 97) + "..." : url;
+                mc.displayGuiScreen(new GuiYesNo(new GuiYesNoCallback() {
+                    @Override
+                    public void confirmClicked(boolean accepted, int id) {
+                        mc.displayGuiScreen(previousScreen);
+                        if (!accepted) {
+                            Utils.sendMessage("&eRemote script was not loaded: user declined confirmation.");
+                            return;
+                        }
+                        String externalContents = NetworkUtils.getTextFromURL(url, true, false);
+                        if (externalContents == null || externalContents.isEmpty()) {
+                            Utils.sendMessage("&cFailed to download remote script.");
+                            return;
+                        }
+                        int loadIndex = contents.indexOf(line);
+                        if (loadIndex == -1) {
+                            Utils.sendMessage("&cCould not locate remote script directive.");
+                            return;
+                        }
+                        String expandedContents = contents.substring(0, loadIndex)
+                                + externalContents
+                                + contents.substring(loadIndex + line.length());
+                        if (processScriptContents(file, expandedContents)) {
+                            loadedHashes.put(file.getName(), calculateHash(file));
+                        }
+                    }
+                }, "Allow remote script?", "This script wants to download and execute code from:\n"
+                        + displayUrl + "\n\nOnly continue if you trust this source.", 0));
+                return false;
             }
         }
 
-        Script script = new Script(scriptName);
+        Script script = new Script(file.getName().substring(0, file.getName().length() - 5));
         script.file = file;
-        script.setCode(scriptContents.toString());
+        script.setCode(contents);
         script.run();
         Module module = new Module(script);
         attachManagerSettings(script, module);
@@ -219,7 +259,6 @@ public class ScriptManager {
         Stars.scriptManager.invoke("onLoad", module);
         return !script.error;
     }
-
 
     public void onDisable(Script script) {
         if (script.event != null) {
