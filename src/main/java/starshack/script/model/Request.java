@@ -2,10 +2,8 @@ package starshack.script.model;
 
 import starshack.script.Manager;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
@@ -14,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.io.ByteArrayOutputStream;
 
 public class Request {
     private static final int MAX_RESPONSE_CHARS = 5 * 1024 * 1024;
@@ -107,8 +106,10 @@ public class Request {
                 con.setRequestMethod(this.method);
                 con.setConnectTimeout(clampTimeout(this.connectionTimeout));
                 con.setReadTimeout(clampTimeout(this.readTimeout));
-                con.setRequestProperty("User-Agent", (this.userAgent == null || this.userAgent.isEmpty())
-                        ? "StarShack-Script/1.0" : this.userAgent);
+                String agent = (this.userAgent == null || this.userAgent.isEmpty())
+                        ? "StarShack-Script/1.0" : this.userAgent;
+                NetworkTargetPolicy.validateHeader("User-Agent", agent, 512, 512);
+                con.setRequestProperty("User-Agent", agent);
 
                 for (String[] header : this.headers) {
                     con.setRequestProperty(header[0], header[1]);
@@ -151,8 +152,8 @@ public class Request {
                 String contents = "";
                 InputStream stream = status >= 400 ? con.getErrorStream() : con.getInputStream();
                 if (stream != null) {
-                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                        contents = readBounded(reader);
+                    try (InputStream input = stream) {
+                        contents = new String(readBounded(input), StandardCharsets.UTF_8);
                     }
                 }
                 List<String[]> responseHeaders = new ArrayList<>();
@@ -183,17 +184,17 @@ public class Request {
         return false;
     }
 
-    private static String readBounded(BufferedReader reader) throws IOException {
-        StringBuilder result = new StringBuilder();
-        char[] buffer = new char[4096];
+    private static byte[] readBounded(InputStream input) throws IOException {
+        ByteArrayOutputStream result = new ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
         int count;
-        while ((count = reader.read(buffer)) != -1) {
-            if (result.length() + count > MAX_RESPONSE_CHARS) {
+        while ((count = input.read(buffer)) != -1) {
+            if (result.size() + count > MAX_RESPONSE_CHARS) {
                 throw new IOException("HTTP response exceeds 5 MB.");
             }
-            result.append(buffer, 0, count);
+            result.write(buffer, 0, count);
         }
-        return result.toString();
+        return result.toByteArray();
     }
 
     @Override
