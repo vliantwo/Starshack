@@ -1171,10 +1171,13 @@ public final class StarsClickGui extends ClickGui {
         int w = width, h = height;
 
         scissor(x + 3.0F, y + 3.0F, totalWidth() - 6.0F, windowHeight - 6.0F);
-        float[] offsets = {-3.0F, -1.5F, 0.0F, 1.5F, 3.0F};
+        // A 3x3 sample keeps the frosted-glass impression while avoiding 25 full-screen
+        // texture draws every frame. The stronger per-sample alpha compensates for the
+        // smaller sample count; keep the offsets symmetric to avoid directional smearing.
+        float[] offsets = {-3.0F, 0.0F, 3.0F};
         for (float ox : offsets) {
             for (float oy : offsets) {
-                GlStateManager.color(1.0F, 1.0F, 1.0F, 0.055F);
+                GlStateManager.color(1.0F, 1.0F, 1.0F, 0.15F);
                 drawTexturedFullscreenQuad(ox, oy, w, h);
             }
         }
