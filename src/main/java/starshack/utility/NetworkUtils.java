@@ -10,9 +10,12 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.ByteArrayOutputStream;
+import java.io.StringReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URI;
+import java.util.concurrent.TimeUnit;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -22,6 +25,7 @@ public class NetworkUtils {
 
     /** 文本响应最大字符数，防止超大响应耗尽内存 */
     private static final int MAX_TEXT_CHARS = 5 * 1024 * 1024;
+    private static final int MAX_SCRIPT_DOWNLOAD_BYTES = 5 * 1024 * 1024;
     /** 重定向 / 图片 URL 跳转的最大次数，防止循环跳转卡死调用方 */
     private static final int MAX_REDIRECTS = 10;
 
@@ -68,7 +72,9 @@ public class NetworkUtils {
         HttpURLConnection connection = null;
         try {
             URI current = NetworkTargetPolicy.validate(rawUrl, "https");
+            final long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
             for (int redirects = 0; redirects <= 5; redirects++) {
+                ensureBeforeDeadline(deadlineNanos);
                 URL url = current.toURL();
                 connection = (HttpURLConnection) url.openConnection();
                 connection.setInstanceFollowRedirects(false);
@@ -93,18 +99,17 @@ public class NetworkUtils {
                 if (status < 200 || status >= 300) {
                     return "";
                 }
-                try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                byte[] responseBytes;
+                try (InputStream input = connection.getInputStream()) {
+                    responseBytes = readBoundedBytes(input, deadlineNanos);
+                }
+                try (BufferedReader reader = new BufferedReader(
+                        new StringReader(new String(responseBytes, StandardCharsets.UTF_8)))) {
                     StringBuilder body = new StringBuilder();
                     String line;
                     while ((line = reader.readLine()) != null) {
-                        int extraLength = line.length() + (appendNewline ? 1 : 0);
-                        if (body.length() + extraLength > MAX_TEXT_CHARS) {
-                            return "";
-                        }
                         body.append(line);
-                        if (appendNewline) {
-                            body.append('\n');
-                        }
+                        if (appendNewline) body.append('\n');
                     }
                     return body.toString();
                 }
@@ -117,6 +122,29 @@ public class NetworkUtils {
         }
         return "";
     }
+    private static byte[] readBoundedBytes(InputStream input, long deadlineNanos) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        int count;
+        while (true) {
+            ensureBeforeDeadline(deadlineNanos);
+            count = input.read(buffer);
+            ensureBeforeDeadline(deadlineNanos);
+            if (count == -1) break;
+            if (output.size() + count > MAX_SCRIPT_DOWNLOAD_BYTES) {
+                throw new IOException("Remote script exceeds the 5 MB download limit.");
+            }
+            output.write(buffer, 0, count);
+        }
+        return output.toByteArray();
+    }
+
+    private static void ensureBeforeDeadline(long deadlineNanos) throws IOException {
+        if (System.nanoTime() - deadlineNanos >= 0) {
+            throw new IOException("Remote script download exceeded the 30 second time limit.");
+        }
+    }
+
     public static String getTextFromConnection(HttpURLConnection connection, boolean appendIndent) {
         if (connection != null) {
             try {
