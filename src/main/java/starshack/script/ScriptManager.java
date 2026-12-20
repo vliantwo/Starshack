@@ -5,6 +5,7 @@ import starshack.clickgui.components.impl.CategoryComponent;
 import starshack.module.Module;
 import starshack.module.setting.impl.TextSetting;
 import starshack.utility.NetworkUtils;
+import starshack.utility.NetworkTargetPolicy;
 import starshack.utility.Utils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
@@ -31,7 +32,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-import java.net.URL;
 import java.util.regex.Matcher;
 
 public class ScriptManager {
@@ -343,13 +343,9 @@ public class ScriptManager {
                 }
                 final String url = line.substring("load - \"".length(), line.length() - 1).trim();
                 try {
-                    URL parsedUrl = new URL(url);
-                    if (!"https".equalsIgnoreCase(parsedUrl.getProtocol()) || parsedUrl.getHost().isEmpty()) {
-                        Utils.sendMessage("&cRemote scripts require a valid HTTPS URL.");
-                        return false;
-                    }
+                    NetworkTargetPolicy.validateSyntax(url, "https");
                 } catch (Exception invalidUrl) {
-                    Utils.sendMessage("&cInvalid remote script URL.");
+                    Utils.sendMessage("&cRemote scripts require a valid HTTPS URL on port 443.");
                     return false;
                 }
 
