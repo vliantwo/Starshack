@@ -1,7 +1,6 @@
 package starshack.script.model;
 
 import starshack.script.Manager;
-import starshack.utility.Utils;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -80,10 +79,22 @@ public class Request {
 
     public Response fetch() {
         if (!Manager.enableHttpRequests.isToggled()) {
-            Utils.sendMessage("&cFailed to send http request, http requests are not enabled.");
             return new Response(404, "");
         }
         if (this.url == null || this.url.isEmpty()) return null;
+        if (this.headers == null || this.headers.size() > MAX_HEADERS
+                || (this.content != null && this.content.getBytes(StandardCharsets.UTF_8).length > MAX_REQUEST_BYTES)
+                || (this.userAgent != null && this.userAgent.length() > 512)) {
+            throw new IllegalArgumentException("HTTP request exceeds configured limits.");
+        }
+        for (String[] header : this.headers) {
+            if (header == null || header.length < 2 || header[0] == null || header[1] == null
+                    || header[0].length() > 256 || header[1].length() > 8192
+                    || header[0].indexOf('\\r') >= 0 || header[0].indexOf('\\n') >= 0
+                    || header[1].indexOf('\\r') >= 0 || header[1].indexOf('\\n') >= 0) {
+                throw new IllegalArgumentException("Invalid HTTP header.");
+            }
+        }
 
         HttpURLConnection con = null;
         try {
