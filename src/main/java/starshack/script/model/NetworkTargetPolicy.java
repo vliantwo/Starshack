@@ -15,8 +15,22 @@ public final class NetworkTargetPolicy {
     }
 
     public static URI validate(String value, String requiredScheme) {
+        URI uri = validateSyntax(value, requiredScheme);
         try {
-            if (value == null || value.length() > 2048) throw new IllegalArgumentException("Network URL is missing or too long.");
+            validatePublicAddresses(uri);
+            return uri;
+        } catch (IllegalArgumentException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Invalid or unresolvable network URL.", ex);
+        }
+    }
+
+    static URI validateSyntax(String value, String requiredScheme) {
+        try {
+            if (value == null || value.length() > 2048) {
+                throw new IllegalArgumentException("Network URL is missing or too long.");
+            }
             URI uri = new URI(value);
             if (!requiredScheme.equalsIgnoreCase(uri.getScheme())
                     || uri.getHost() == null
@@ -27,24 +41,13 @@ public final class NetworkTargetPolicy {
                 throw new IllegalArgumentException("Only public " + requiredScheme.toUpperCase()
                         + " endpoints on port 443 are allowed.");
             }
-
-            InetAddress[] addresses = InetAddress.getAllByName(uri.getHost());
-            if (addresses.length == 0) {
-                throw new IllegalArgumentException("Host did not resolve.");
-            }
-            for (InetAddress address : addresses) {
-                if (!isPublicAddress(address)) {
-                    throw new IllegalArgumentException("Local, private, or reserved network targets are blocked.");
-                }
-            }
             return uri;
         } catch (IllegalArgumentException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new IllegalArgumentException("Invalid or unresolvable network URL.", ex);
+            throw new IllegalArgumentException("Invalid network URL.", ex);
         }
     }
-
 
     public static URI validateHttpTarget(String value) {
         try {
