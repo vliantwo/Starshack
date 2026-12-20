@@ -95,7 +95,7 @@ final class NetworkTargetPolicy {
             if ((first & 0xE0) != 0x20) return false;
             if (first == 0x20 && (b[1] & 255) == 0x01) {
                 int second = b[2] & 255;
-                if (second == 0x00 || second == 0x02 || second == 0x0D) return false;
+                if (second <= 0x01 || second == 0x0D) return false;
             }
             if (first == 0x20 && (b[1] & 255) == 0x02) return false; // 6to4
             if (first == 0x3F && (b[1] & 255) == 0xFF) return false; // documentation
