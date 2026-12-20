@@ -5,6 +5,7 @@ import starshack.clickgui.StarsClickGui;
 import starshack.module.Module;
 import starshack.module.setting.impl.ButtonSetting;
 import starshack.module.setting.impl.ColorSetting;
+import starshack.module.setting.impl.DescriptionSetting;
 import starshack.module.setting.impl.SliderSetting;
 import starshack.utility.Utils;
 import starshack.utility.font.FontManager;
@@ -36,6 +37,7 @@ public class Gui extends Module {
         this.registerSetting(useStarsGui = new SliderSetting("GUI style", 1, new String[]{"Classic", "Stars"}));
         this.registerSetting(starsTheme = new SliderSetting("Stars theme", 0,
                 new String[]{"Dark", "Midnight", "Light", "Custom"}));
+        this.registerSetting(new DescriptionSetting("Accent color is used by the Custom theme."));
         this.registerSetting(starsAccent = new ColorSetting("Custom accent", 79, 156, 255));
         this.registerSetting(darkBackground = new ButtonSetting("Dark background", true));
         this.registerSetting(rainBowOutlines = new ButtonSetting("Rainbow outlines", true));
