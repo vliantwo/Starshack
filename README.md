@@ -204,8 +204,9 @@ validation and 10 seconds for the connection, while blocking close is forced shu
 after 5 seconds if the peer does not complete its close handshake. Use the
 non-blocking variants from game callbacks.
 
-The address check resolves hostnames and rejects a hostname if any returned
-address is local, private, or reserved. The underlying Java HTTP and WebSocket
+The address check resolves hostnames using a bounded two-thread DNS pool with a
+3-second lookup timeout, and rejects a hostname if any returned address is local,
+private, or reserved. The underlying Java HTTP and WebSocket
 libraries perform their own DNS resolution when connecting, so a DNS-rebinding
 race cannot be fully ruled out by this check. These restrictions reduce common
 SSRF and resource-abuse risks; they are not a complete network sandbox. Existing
