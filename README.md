@@ -177,8 +177,8 @@ Script-provided HTTP and WebSocket access is disabled by default in the Manager
 settings; enable it only when a script genuinely needs network access. HTTP
 requests require HTTPS on the standard port 443, reject local/private/reserved
 IP targets, re-check every redirect, and limit redirects (3), per-operation timeouts (10 seconds maximum), total
-request duration (30 seconds), request headers, request-body size (1 MB), and
-response size (5 MB). WebSockets require WSS on port
+request duration (30 seconds), request headers, request-body size (1 MB), response size (5 MB), and
+script-visible response headers (64 entries maximum). WebSockets require WSS on port
 443, apply the same public-address check, allow at most 2 active connections,
 and limit incoming/outgoing frames and messages to 64 KB, custom handshake
 headers (32 maximum), and 20 outgoing sends per 10 seconds. Non-blocking
