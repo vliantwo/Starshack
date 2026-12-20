@@ -139,7 +139,8 @@ The token is regenerated each time the bridge starts and removed when the bridge
 stops normally. Connections that do not authenticate are closed; the bridge also
 limits concurrent GUI connections, command-line length, and each authenticated
 client to 60 commands per 10 seconds. Authenticated clients that remain idle for
-five minutes are disconnected.
+five minutes are disconnected. The bridge also caps pending game-thread work at
+256 tasks so authenticated command bursts cannot grow the client task queue without bound.
 
 Older external GUI clients that do not implement this handshake must be updated.
 The token file protects against unauthenticated local connections, but it is not
@@ -225,8 +226,9 @@ GUI, rendering, and the Entity/ItemStack/Block/TileEntity/NetworkPlayer/Simulati
 model wrappers now check that they are called on the Minecraft client thread.
 Calling these guarded APIs directly from a `client.async()` worker throws an
 `IllegalStateException` instead of touching game state from the wrong thread.
-Schedule game work with `client.runOnMainThread(() -> { ... })`; keep blocking
-I/O and other background work inside `client.async()`. Some non-game helpers
+Schedule game work with `client.runOnMainThread(() -> { ... })`; at most 256
+script-scheduled main-thread tasks may be pending at once. Keep blocking I/O and
+other background work inside `client.async()`. Some non-game helpers
 (such as logging, sleeping, and runtime memory queries) remain usable from worker
 threads. Built-in HTTP text and image downloads reject private/reserved IP targets and
 HTTPS downgrade redirects. Responses are bounded to 5 MB, use connection and
