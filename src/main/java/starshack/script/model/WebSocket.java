@@ -32,6 +32,17 @@ public class WebSocket {
 
     private WebSocketClient createWebSocketClient(String serverUri, Map<String, String> httpHeaders) {
         final URI target = NetworkTargetPolicy.validate(serverUri, "wss");
+        if (httpHeaders != null) {
+            if (httpHeaders.size() > 32) throw new IllegalArgumentException("Too many WebSocket headers.");
+            for (Map.Entry<String, String> header : httpHeaders.entrySet()) {
+                String name = header.getKey(), value = header.getValue();
+                if (name == null || value == null || name.length() > 256 || value.length() > 8192
+                        || name.indexOf('\\r') >= 0 || name.indexOf('\\n') >= 0
+                        || value.indexOf('\\r') >= 0 || value.indexOf('\\n') >= 0) {
+                    throw new IllegalArgumentException("Invalid WebSocket header.");
+                }
+            }
+        }
         WebSocketClient websocket = httpHeaders == null
                 ? new WebSocketClient(target) {
                     @Override public void onOpen(ServerHandshake handshake) {
@@ -52,7 +63,6 @@ public class WebSocket {
                 }
                 : new WebSocketClient(target, httpHeaders) {
                     @Override public void onOpen(ServerHandshake handshake) {
-                        reserveSlot();
                         WebSocket.this.onOpen(handshake.getHttpStatus(), handshake.getHttpStatusMessage());
                     }
                     @Override public void onMessage(String message) {
@@ -63,7 +73,10 @@ public class WebSocket {
                         releaseSlot();
                         WebSocket.this.onClose(code, reason, remote);
                     }
-                    @Override public void onError(Exception ex) { WebSocket.this.onError(ex); }
+                    @Override public void onError(Exception ex) {
+                        releaseSlot();
+                        WebSocket.this.onError(ex);
+                    }
                 };
         websocket.setConnectionLostTimeout(30);
         return websocket;
