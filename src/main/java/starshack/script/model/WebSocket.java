@@ -268,6 +268,21 @@ public class WebSocket {
         client.send(message);
     }
 
+    private void scheduleCloseTimeout() {
+        CONNECT_TIMEOUT_EXECUTOR.schedule(new Runnable() {
+            @Override
+            public void run() {
+                if (!client.isClosed()) {
+                    try {
+                        client.closeConnection(1000, "Close timed out");
+                    } finally {
+                        releaseSlot();
+                    }
+                }
+            }
+        }, 5, TimeUnit.SECONDS);
+    }
+
     public void close(boolean block) {
         if (block && Minecraft.getMinecraft().isCallingFromMinecraftThread()) {
             throw new IllegalStateException("Blocking WebSocket close cannot run on the Minecraft thread; use close(false).");
@@ -282,6 +297,7 @@ public class WebSocket {
             return;
         }
         if (block) {
+            scheduleCloseTimeout();
             try {
                 client.closeBlocking();
             } catch (InterruptedException ex) {
@@ -292,6 +308,7 @@ public class WebSocket {
             }
         } else {
             client.close();
+            scheduleCloseTimeout();
         }
     }
 
