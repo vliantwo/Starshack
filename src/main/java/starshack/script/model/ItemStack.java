@@ -1,5 +1,7 @@
 package starshack.script.model;
 
+import starshack.script.ScriptDefaults;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentHelper;
@@ -25,6 +27,7 @@ public class ItemStack {
     public int meta;
 
     public ItemStack(net.minecraft.item.ItemStack itemStack, byte f1) {
+        ScriptDefaults.assertMinecraftThread("ItemStack");
         if (itemStack == null) {
             return;
         }
@@ -41,6 +44,7 @@ public class ItemStack {
     }
 
     public ItemStack(String name) {
+        ScriptDefaults.assertMinecraftThread("ItemStack");
         this(withMeta(name), (byte) 0);
     }
 
@@ -66,10 +70,12 @@ public class ItemStack {
     }
 
     public List<String> getTooltip() {
+        ScriptDefaults.assertMinecraftThread("ItemStack");
         return this.itemStack.getTooltip(Minecraft.getMinecraft().thePlayer, true);
     }
 
     public List<Object[]> getEnchantments() {
+        ScriptDefaults.assertMinecraftThread("ItemStack");
         Map<Integer, Integer> enchants = EnchantmentHelper.getEnchantments(this.itemStack);
         if (enchants.isEmpty()) {
             return null;
@@ -84,6 +90,7 @@ public class ItemStack {
     }
 
     public static ItemStack convert(net.minecraft.item.ItemStack itemStack) {
+        ScriptDefaults.assertMinecraftThread("ItemStack");
         if (itemStack == null) {
             return null;
         }
@@ -92,6 +99,7 @@ public class ItemStack {
 
     @Override
     public String toString() {
+        ScriptDefaults.assertMinecraftThread("ItemStack");
         return "ItemStack(" + this.type + "," + this.name + ")";
     }
 }
