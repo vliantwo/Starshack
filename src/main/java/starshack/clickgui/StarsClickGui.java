@@ -809,16 +809,28 @@ public final class StarsClickGui extends ClickGui {
             float[] hsb = Color.RGBtoHSB(c.getRed(), c.getGreen(), c.getBlue(), null);
             float t = sy + (rowH - 12.0F) / 2.0F;
             float cl = ctrlLeft(), cw = right - cl;
+
+            // Give the spectrum a quiet frame so it reads as a deliberate control,
+            // rather than an unframed strip of pixels on the settings panel.
+            RenderUtils.drawRoundedRectangle(cl - 1.0F, t - 1.0F, right + 1.0F, t + 13.0F,
+                    4.0F, 0xFF252830);
             for (int i = 0; i < cw; i++) {
-                float v = i / (cw - 1.0F);
+                float v = i / Math.max(1.0F, cw - 1.0F);
                 int rgb = mode == ColorMode.HUE ? Color.HSBtoRGB(v, hsb[1], hsb[2])
                         : mode == ColorMode.SATURATION ? Color.HSBtoRGB(hsb[0], v, hsb[2])
                         : Color.HSBtoRGB(hsb[0], hsb[1], v);
                 Gui.drawRect((int) (cl + i), (int) t, (int) (cl + i + 1), (int) (t + 12.0F), rgb);
             }
+            Gui.drawRect((int) cl - 1, (int) t - 1, (int) right + 1, (int) t, 0x33FFFFFF);
+            Gui.drawRect((int) cl - 1, (int) t + 12, (int) right + 1, (int) t + 13, 0x33000000);
+
             float marker = mode == ColorMode.HUE ? hsb[0] : mode == ColorMode.SATURATION ? hsb[1] : hsb[2];
-            float mxp = cl + marker * (cw - 1.0F);
-            Gui.drawRect((int) (mxp - 1.0F), (int) t - 2, (int) (mxp + 1.0F), (int) (t + 14.0F), 0xFFFFFFFF);
+            float mxp = cl + clamp(marker, 0.0F, 1.0F) * (cw - 1.0F);
+            // Dark outer keyline keeps the white thumb visible over every hue.
+            Gui.drawRect((int) (mxp - 2.0F), (int) t - 2, (int) (mxp + 2.0F), (int) (t + 14.0F),
+                    0x99000000);
+            Gui.drawRect((int) (mxp - 1.0F), (int) t - 2, (int) (mxp + 1.0F), (int) (t + 14.0F),
+                    0xFFFFFFFF);
             if (activeSetting == c && Mouse.isButtonDown(0)) updateColor(c, mode, mx, cl, cw);
         }
     }
