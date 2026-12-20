@@ -1,5 +1,7 @@
 package starshack.script.model;
 
+import starshack.script.ScriptDefaults;
+
 import com.google.common.base.Predicate;
 import com.google.common.collect.Lists;
 import starshack.mixin.impl.accessor.IAccessorEntity;
@@ -85,6 +87,7 @@ public class SimulatedPlayer {
     private final FoodStats foodStats;
 
     public SimulatedPlayer(EntityPlayerSP player, AxisAlignedBB box, net.minecraft.util.MovementInput movementInput, int jumpTicks, double motionZ, double motionY, double motionX, boolean inWater, boolean onGround, boolean isAirBorne, float rotationYaw, float rotationPitch, double posX, double posY, double posZ, PlayerCapabilities capabilities, Entity ridingEntity, float jumpMovementFactor, World worldObj, boolean isCollidedHorizontally, boolean isCollidedVertically, WorldBorder worldBorder, IChunkProvider chunkProvider, boolean isOutsideBorder, Entity riddenByEntity, BaseAttributeMap attributeMap, boolean isSpectator, float fallDistance, float stepHeight, boolean isCollided, int fire, float distanceWalkedModified, float distanceWalkedOnStepModified, int nextStepDistance, float height, float width, int fireResistance, boolean isInWeb, boolean noClip, boolean isSprinting, FoodStats foodStats) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         this.player = player;
         this.box = box;
         this.movementInput = movementInput;
@@ -130,6 +133,7 @@ public class SimulatedPlayer {
     }
 
     public Vec3 getPos() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return new Vec3(posX, posY, posZ);
     }
 
@@ -142,6 +146,7 @@ public class SimulatedPlayer {
     private static final float SPEED_IN_AIR = 0.02F;
 
     public static SimulatedPlayer fromClientPlayer(net.minecraft.util.MovementInput input) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         EntityPlayerSP player = mc.thePlayer;
 
         PlayerCapabilities capabilities = createCapabilitiesCopy(player);
@@ -235,6 +240,7 @@ public class SimulatedPlayer {
     }
 
     public void tick() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         if (!onEntityUpdate() || player.isRiding()) {
             return;
         }
@@ -387,10 +393,12 @@ public class SimulatedPlayer {
     }
 
     public void setSprintRequested(boolean sprintRequested) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         this.sprintRequested = sprintRequested;
     }
 
     public void resetSimulationState(double x, double y, double z, boolean onGround) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         setPosition(x, y, z);
         this.motionX = 0.0D;
         this.motionY = 0.0D;
@@ -579,6 +587,7 @@ public class SimulatedPlayer {
     }
 
     public void moveEntity(double xMotion, double yMotion, double zMotion) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         double velocityX = xMotion;
         double velocityY = yMotion;
         double velocityZ = zMotion;
@@ -783,18 +792,22 @@ public class SimulatedPlayer {
     }
 
     public AxisAlignedBB getEntityBoundingBox() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return box;
     }
 
     public void setEntityBoundingBox(AxisAlignedBB box) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         this.box = box;
     }
 
     public void setOnFireFromLava() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         setFire(15);
     }
 
     public void setFire(int seconds) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         int i = seconds * 20;
         i = EnchantmentProtection.getFireTimeForEntity(player, i);
         if (fire < i) {
@@ -803,11 +816,13 @@ public class SimulatedPlayer {
     }
 
     public boolean isWet() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return inWater || isRainingAt(new BlockPos(posX, posY, posZ))
                 || isRainingAt(new BlockPos(posX, posY + height, posZ));
     }
 
     public void doBlockCollisions() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         BlockPos blockpos = new BlockPos(getEntityBoundingBox().minX + 0.001,
                 getEntityBoundingBox().minY + 0.001,
                 getEntityBoundingBox().minZ + 0.001);
@@ -838,6 +853,7 @@ public class SimulatedPlayer {
     }
 
     public void updateFallState(double motionY, boolean onGround) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         if (!isInWater()) {
             handleWaterMovement();
         }
@@ -852,6 +868,7 @@ public class SimulatedPlayer {
     }
 
     public boolean handleWaterMovement() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         if (handleMaterialAcceleration(getEntityBoundingBox().expand(0.0, -0.4000000059604645, 0.0)
                 .contract(0.001, 0.001, 0.001), Material.water)) {
             fallDistance = 0.0f;
@@ -865,6 +882,7 @@ public class SimulatedPlayer {
     }
 
     public boolean handleMaterialAcceleration(AxisAlignedBB boundingBox, Material material) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         int i = MathHelper.floor_double(boundingBox.minX);
         int j = MathHelper.floor_double(boundingBox.maxX + 1.0);
         int k = MathHelper.floor_double(boundingBox.minY);
@@ -907,6 +925,7 @@ public class SimulatedPlayer {
     }
 
     public boolean isAreaLoaded(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, boolean idfk) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         if (maxY >= 0 && minY < 256) {
             minX >>= 4;
             minZ >>= 4;
@@ -926,6 +945,7 @@ public class SimulatedPlayer {
     }
 
     public void onEntityCollidedWithBlock(Block block) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         if (block instanceof BlockSlime) {
             if (Math.abs(motionY) < 0.1 && !isSneaking()) {
                 double motion = 0.4 + Math.abs(motionY) * 0.2;
@@ -936,10 +956,12 @@ public class SimulatedPlayer {
     }
 
     public boolean canTriggerWalking() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return !capabilities.isFlying;
     }
 
     public boolean isOnLadder() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         int i = MathHelper.floor_double(this.posX);
         int j = MathHelper.floor_double(this.getEntityBoundingBox().minY);
         int k = MathHelper.floor_double(this.posZ);
@@ -948,6 +970,7 @@ public class SimulatedPlayer {
     }
 
     public void moveFlying(float strafe, float forward, float friction) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         float newStrafe = strafe;
         float newForward = forward;
         float f = newStrafe * newStrafe + newForward * newForward;
@@ -967,6 +990,7 @@ public class SimulatedPlayer {
     }
 
     public void jump() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         motionY = getJumpUpwardsMotion();
         if (isPotionActive(Potion.jump)) {
             motionY += ((getActivePotionEffect(Potion.jump).getAmplifier() + 1) * 0.1f);
@@ -982,57 +1006,70 @@ public class SimulatedPlayer {
     }
 
     public boolean isSprinting() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return isSprinting;
     }
 
     public boolean isPotionActive(Potion potion) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return player.getActivePotionEffect(potion) != null;
     }
 
     public PotionEffect getActivePotionEffect(Potion potion) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return player.getActivePotionEffect(potion);
     }
 
     public float getJumpUpwardsMotion() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return 0.42f;
     }
 
     public boolean isInWater() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return inWater;
     }
 
     public void updateLivingEntityInput() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         moveForward = movementInput.moveForward;
         moveStrafing = movementInput.moveStrafe;
         isJumping = movementInput.jump;
     }
 
     public boolean isServerWorld() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return true;
     }
 
     public boolean isMovementBlocked() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return player.getHealth() <= 0f || player.isPlayerSleeping();
     }
 
     public boolean isInLava() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return worldObj.isMaterialInBB(getEntityBoundingBox().expand(-0.10000000149011612, -0.4000000059604645, -0.10000000149011612), Material.lava);
     }
 
     public void updateAITick() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         motionY += 0.03999999910593033;
     }
 
     public boolean isOffsetPositionInLiquid(double x, double y, double z) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         AxisAlignedBB box = getEntityBoundingBox().offset(x, y, z);
         return isLiquidPresentInAABB(box);
     }
 
     public boolean isLiquidPresentInAABB(AxisAlignedBB box) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return worldObj.getCollidingBoundingBoxes(player, box).isEmpty() && !worldObj.isAnyLiquid(box);
     }
 
     public List<AxisAlignedBB> getCollidingBoundingBoxes(AxisAlignedBB box) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         List<AxisAlignedBB> list = Lists.newArrayList();
         int i = MathHelper.floor_double(box.minX);
         int j = MathHelper.floor_double(box.maxX + 1.0);
@@ -1082,6 +1119,7 @@ public class SimulatedPlayer {
     }
 
     public IBlockState getBlockState(BlockPos blockPos) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return worldObj.getBlockState(blockPos);
     }
 
@@ -1196,6 +1234,7 @@ public class SimulatedPlayer {
     }
 
     public boolean isSneaking() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return movementInput.sneak && !player.isPlayerSleeping();
     }
 
@@ -1223,6 +1262,7 @@ public class SimulatedPlayer {
     }
 
     public Pair<Double, Double> checkForCollision(SimulatedPlayer simPlayer, double velocityX, double velocityZ) {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         EntityPlayerSP player = mc.thePlayer;
         World worldObj = player.worldObj;
 
@@ -1277,6 +1317,7 @@ public class SimulatedPlayer {
     }
 
     public float getEyeHeight() {
+        ScriptDefaults.assertMinecraftThread("SimulatedPlayer");
         return this.height * 0.85F;
     }
 }
