@@ -61,7 +61,7 @@ public class SocketBridge {
             throw new IOException("Unable to create token directory: " + directory);
         }
         File file = new File(directory, "socket.token");
-        Files.write(file.toPath(), (token.toString() + "\\n").getBytes(StandardCharsets.UTF_8),
+        Files.write(file.toPath(), (token.toString() + "\n").getBytes(StandardCharsets.UTF_8),
                 StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
         try {
             Files.setPosixFilePermissions(file.toPath(), EnumSet.of(
