@@ -182,6 +182,18 @@ threads. This is a targeted API guard, **not a complete thread-safety boundary**
 scripts may still access Java or Minecraft objects through other exposed paths,
 and event callbacks must be checked according to their actual dispatch thread.
 
+Script event callbacks are invoked synchronously on the thread that posts each
+event. In particular, `onPacketReceived` is called from the network channel's
+packet-read path, and `onDispatchPacket` from the packet dispatch path; these
+can run on a Netty event-loop thread. `onPacketSent` runs on the thread that
+calls the send API, which is not guaranteed to be the client thread. Do not use
+Minecraft-facing APIs in these packet callbacks. A scheduled
+`client.runOnMainThread(...)` task cannot provide a synchronous return value
+for canceling or modifying the original packet event. Keep packet callback work
+thread-safe and limited to the supplied packet data. Other callbacks follow the
+thread of the event that triggered them; do not assume all event sources use
+the same thread.
+
 ## 📜 Legal & License
 
 StarShack is free software, licensed under the **GNU General Public License v3.0 (GPLv3)**.
