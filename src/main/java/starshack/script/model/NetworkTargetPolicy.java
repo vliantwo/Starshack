@@ -16,6 +16,7 @@ final class NetworkTargetPolicy {
 
     static URI validate(String value, String requiredScheme) {
         try {
+            if (value == null || value.length() > 2048) throw new IllegalArgumentException("Network URL is missing or too long.");
             URI uri = new URI(value);
             if (!requiredScheme.equalsIgnoreCase(uri.getScheme())
                     || uri.getHost() == null
