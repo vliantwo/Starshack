@@ -26,6 +26,8 @@ import java.security.MessageDigest;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -33,6 +35,11 @@ import java.net.URL;
 import java.util.regex.Matcher;
 
 public class ScriptManager {
+    private static final ExecutorService REMOTE_SCRIPT_EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "Starshack-RemoteScriptDownload");
+        thread.setDaemon(true);
+        return thread;
+    });
     private static final char[] INVALID_SCRIPT_NAME_CHARS = new char[]{'\\', '/', ':', '*', '?', '"', '<', '>', '|'};
     private Minecraft mc = Minecraft.getMinecraft();
     public LinkedHashMap<Script, Module> scripts = new LinkedHashMap<>();
@@ -225,22 +232,32 @@ public class ScriptManager {
                             Utils.sendMessage("&eRemote script was not loaded: user declined confirmation.");
                             return;
                         }
-                        String externalContents = NetworkUtils.getTextFromHTTPSURL(url, true);
-                        if (externalContents == null || externalContents.isEmpty()) {
-                            Utils.sendMessage("&cFailed to download remote script.");
-                            return;
-                        }
-                        int loadIndex = contents.indexOf(line);
-                        if (loadIndex == -1) {
-                            Utils.sendMessage("&cCould not locate remote script directive.");
-                            return;
-                        }
-                        String expandedContents = contents.substring(0, loadIndex)
-                                + externalContents
-                                + contents.substring(loadIndex + line.length());
-                        if (processScriptContents(file, expandedContents)) {
-                            loadedHashes.put(file.getName(), calculateHash(file));
-                        }
+                        REMOTE_SCRIPT_EXECUTOR.execute(new Runnable() {
+                            @Override
+                            public void run() {
+                                final String externalContents = NetworkUtils.getTextFromHTTPSURL(url, true);
+                                mc.addScheduledTask(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (externalContents == null || externalContents.isEmpty()) {
+                                            Utils.sendMessage("&cFailed to download remote script.");
+                                            return;
+                                        }
+                                        int loadIndex = contents.indexOf(line);
+                                        if (loadIndex == -1) {
+                                            Utils.sendMessage("&cCould not locate remote script directive.");
+                                            return;
+                                        }
+                                        String expandedContents = contents.substring(0, loadIndex)
+                                                + externalContents
+                                                + contents.substring(loadIndex + line.length());
+                                        if (processScriptContents(file, expandedContents)) {
+                                            loadedHashes.put(file.getName(), calculateHash(file));
+                                        }
+                                    }
+                                });
+                            }
+                        });
                     }
                 }, "Allow remote script?", "This script wants to download and execute code from:\n"
                         + displayUrl + "\n\nOnly continue if you trust this source.", 0));
