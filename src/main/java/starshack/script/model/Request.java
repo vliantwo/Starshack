@@ -12,13 +12,15 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.io.ByteArrayOutputStream;
 
 public class Request {
     private static final int MAX_RESPONSE_CHARS = 5 * 1024 * 1024;
     private static final int MAX_REQUEST_BYTES = 1024 * 1024;
     private static final int MAX_HEADERS = 32;
-    private static final int MAX_TIMEOUT_MS = 15000;
+    private static final int MAX_TIMEOUT_MS = 10000;
+    private static final int MAX_TOTAL_REQUEST_MS = 30000;
     private static final int MAX_REDIRECTS = 3;
 
     public String method;
@@ -97,9 +99,11 @@ public class Request {
         }
 
         HttpURLConnection con = null;
+        final long deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(MAX_TOTAL_REQUEST_MS);
         try {
             URI current = NetworkTargetPolicy.validate(this.url, "https");
             for (int redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
+                ensureBeforeDeadline(deadlineNanos);
                 URL target = current.toURL();
                 con = (HttpURLConnection) target.openConnection();
                 con.setInstanceFollowRedirects(false);
@@ -129,6 +133,7 @@ public class Request {
                 }
 
                 int status = con.getResponseCode();
+                ensureBeforeDeadline(deadlineNanos);
                 if (status == HttpURLConnection.HTTP_MOVED_PERM
                         || status == HttpURLConnection.HTTP_MOVED_TEMP
                         || status == HttpURLConnection.HTTP_SEE_OTHER
@@ -153,7 +158,7 @@ public class Request {
                 InputStream stream = status >= 400 ? con.getErrorStream() : con.getInputStream();
                 if (stream != null) {
                     try (InputStream input = stream) {
-                        contents = new String(readBounded(input), StandardCharsets.UTF_8);
+                        contents = new String(readBounded(input, deadlineNanos), StandardCharsets.UTF_8);
                     }
                 }
                 List<String[]> responseHeaders = new ArrayList<>();
@@ -184,17 +189,27 @@ public class Request {
         return false;
     }
 
-    private static byte[] readBounded(InputStream input) throws IOException {
+    private static byte[] readBounded(InputStream input, long deadlineNanos) throws IOException {
         ByteArrayOutputStream result = new ByteArrayOutputStream();
         byte[] buffer = new byte[4096];
         int count;
-        while ((count = input.read(buffer)) != -1) {
+        while (true) {
+            ensureBeforeDeadline(deadlineNanos);
+            count = input.read(buffer);
+            ensureBeforeDeadline(deadlineNanos);
+            if (count == -1) break;
             if (result.size() + count > MAX_RESPONSE_CHARS) {
                 throw new IOException("HTTP response exceeds 5 MB.");
             }
             result.write(buffer, 0, count);
         }
         return result.toByteArray();
+    }
+
+    private static void ensureBeforeDeadline(long deadlineNanos) throws IOException {
+        if (System.nanoTime() - deadlineNanos >= 0) {
+            throw new IOException("HTTP request exceeded the 30 second total time limit.");
+        }
     }
 
     @Override
