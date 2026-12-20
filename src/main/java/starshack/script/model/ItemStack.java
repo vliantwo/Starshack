@@ -27,7 +27,6 @@ public class ItemStack {
     public int meta;
 
     public ItemStack(net.minecraft.item.ItemStack itemStack, byte f1) {
-        ScriptDefaults.assertMinecraftThread("ItemStack");
         if (itemStack == null) {
             return;
         }
@@ -90,7 +89,6 @@ public class ItemStack {
     }
 
     public static ItemStack convert(net.minecraft.item.ItemStack itemStack) {
-        ScriptDefaults.assertMinecraftThread("ItemStack");
         if (itemStack == null) {
             return null;
         }
@@ -99,7 +97,6 @@ public class ItemStack {
 
     @Override
     public String toString() {
-        ScriptDefaults.assertMinecraftThread("ItemStack");
         return "ItemStack(" + this.type + "," + this.name + ")";
     }
 }
