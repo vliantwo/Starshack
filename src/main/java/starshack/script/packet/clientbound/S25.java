@@ -23,7 +23,9 @@ public class S25 extends SPacket {
         } else {
             // The packet arrives on Netty's event loop. Resolve world-backed block
             // metadata later on the Minecraft thread; position/progress are safe now.
-            ScriptDefaults.runOnMainThread(() -> this.block = new Block(position));
+            ScriptDefaults.runOnMainThread(() -> {
+                if (Minecraft.getMinecraft().theWorld != null) this.block = new Block(position);
+            });
         }
     }
 
