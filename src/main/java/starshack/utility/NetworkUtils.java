@@ -1,6 +1,7 @@
 package starshack.utility;
 
 import starshack.utility.system.SystemUtils;
+import starshack.script.model.NetworkTargetPolicy;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import org.apache.commons.io.IOUtils;
 
@@ -11,6 +12,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -65,11 +67,9 @@ public class NetworkUtils {
     public static String getTextFromHTTPSURL(String rawUrl, boolean appendNewline) {
         HttpURLConnection connection = null;
         try {
-            URL url = new URL(rawUrl);
+            URI current = NetworkTargetPolicy.validate(rawUrl, "https");
             for (int redirects = 0; redirects <= 5; redirects++) {
-                if (!"https".equalsIgnoreCase(url.getProtocol()) || url.getHost().isEmpty()) {
-                    return "";
-                }
+                URL url = current.toURL();
                 connection = (HttpURLConnection) url.openConnection();
                 connection.setInstanceFollowRedirects(false);
                 connection.setConnectTimeout(5000);
@@ -82,7 +82,12 @@ public class NetworkUtils {
                     if (location == null || location.isEmpty() || redirects == 5) {
                         return "";
                     }
-                    url = new URL(url, location);
+                    URI redirected = current.resolve(location);
+                    URI validated = NetworkTargetPolicy.validate(redirected.toString(), "https");
+                    if (!current.getHost().equalsIgnoreCase(validated.getHost())) {
+                        return "";
+                    }
+                    current = validated;
                     continue;
                 }
                 if (status < 200 || status >= 300) {
