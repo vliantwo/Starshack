@@ -73,7 +73,7 @@ public class TargetHUD extends Module {
     public TargetHUD() {
         super("TargetHUD", category.visuals);
         this.registerSetting(new DescriptionSetting("Only works with KillAura."));
-        this.registerSetting(mode = new SliderSetting("Mode", 1, modes));
+        this.registerSetting(mode = new SliderSetting("Mode", 0, modes));
         this.registerSetting(targetHudFont = new SliderSetting("Font", 0, FONT_MODES));
         this.registerSetting(theme = new SliderSetting("Theme", 0, Theme.themes));
         this.registerSetting(new ButtonSetting("Edit position", () -> {
@@ -195,6 +195,10 @@ public class TargetHUD extends Module {
                     BlurUtils.prepareBlur();
                     RoundedUtils.drawRound((float) n6, (float) n7, Math.abs((float) n6 - n8), Math.abs((float) n7 - (n9 + 13)), 8.0f, true, new Color(Utils.mergeAlpha(Color.black.getRGB(), maxAlphaOutline)));
                     BlurUtils.blurEnd(2, blurRadius);
+                    // A restrained accent hairline ties the modern target card to the
+                    // Click GUI without turning the whole panel into a neon outline.
+                    RenderUtils.drawRoundedRectangle(n6 + 8.0f, n7 + 1.0f, n8 - 8.0f, n7 + 2.0f,
+                            0.5f, Utils.mergeAlpha(gradientColors[0], Math.min(120, alpha)));
                     break;
                 case 1:
                     RenderUtils.drawRoundedGradientOutlinedRectangle((float) n6, (float) n7, (float) n8, (float) (n9 + 13), 10.0f, Utils.mergeAlpha(Color.black.getRGB(), maxAlphaOutline), Utils.mergeAlpha(gradientColors[0], alpha), Utils.mergeAlpha(gradientColors[1], alpha));
