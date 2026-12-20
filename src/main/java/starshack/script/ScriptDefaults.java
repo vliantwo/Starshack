@@ -58,11 +58,32 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class ScriptDefaults {
-    private static ExecutorService cachedExecutor;
+    // Script async work is deliberately bounded: at most two running tasks and
+    // 64 waiting tasks. This prevents scripts from creating unbounded threads.
+    private static final AtomicInteger asyncThreadNumber = new AtomicInteger();
+    private static final AtomicLong lastAsyncRejectionLog = new AtomicLong();
+    private static final ThreadPoolExecutor asyncExecutor = new ThreadPoolExecutor(
+            2, 2, 0L, TimeUnit.MILLISECONDS,
+            new ArrayBlockingQueue<Runnable>(64),
+            new ThreadFactory() {
+                @Override
+                public Thread newThread(Runnable runnable) {
+                    Thread thread = new Thread(runnable, "Starshack-ScriptAsync-" + asyncThreadNumber.incrementAndGet());
+                    thread.setDaemon(true);
+                    return thread;
+                }
+            },
+            new ThreadPoolExecutor.AbortPolicy()
+    );
     private static final Minecraft mc = Minecraft.getMinecraft();
     public static final Bridge bridge = new Bridge();
     private static final LinkedHashMap<String, Module> modulesMap = new LinkedHashMap<>();
@@ -106,10 +127,20 @@ public class ScriptDefaults {
         }
 
         public static void async(final Runnable method) {
-            if (cachedExecutor == null) {
-                cachedExecutor = Executors.newCachedThreadPool();
+            if (method == null) {
+                return;
             }
-            cachedExecutor.execute(method);
+
+            try {
+                asyncExecutor.execute(method);
+            } catch (RejectedExecutionException rejected) {
+                // Avoid flooding the log if a script continuously submits work.
+                long now = System.currentTimeMillis();
+                long previous = lastAsyncRejectionLog.get();
+                if (now - previous >= 5000L && lastAsyncRejectionLog.compareAndSet(previous, now)) {
+                    System.err.println("[Starshack] Script async task limit reached; new tasks are being rejected.");
+                }
+            }
         }
 
         public static int getFPS() {
