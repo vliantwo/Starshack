@@ -74,8 +74,6 @@ final class HudRenderer {
 
     private static void drawArrayList(ScaledResolution resolution) {
         List<HudEntry> entries = new ArrayList<HudEntry>();
-        int alpha = (int) HUD.starsBackgroundAlpha.getInput();
-        int background = new Color(0, 0, 0, alpha).getRGB();
         for (Module module : ModuleManager.modules) {
             boolean hideVisual = HUD.hideVisualsFromList != null && HUD.hideVisualsFromList.isToggled()
                     && module.moduleCategory() == Module.category.visuals;
@@ -92,24 +90,47 @@ final class HudRenderer {
         float xAnchor = HUD.posX / scale;
         float y = HUD.posY / scale;
         int row = 0;
+        int mode = HUD.starsBackground == null ? 3 : (int) HUD.starsBackground.getInput();
+        int alpha = HUD.starsBackgroundAlpha == null ? 50 : (int) HUD.starsBackgroundAlpha.getInput();
+        int panel = new Color(12, 15, 22, Math.max(0, Math.min(255, alpha))).getRGB();
+
         for (HudEntry entry : entries) {
             int textWidth = entry.textWidth;
             int fontHeight = height();
-            float x = screenWidth - textWidth - 4.0f;
-            // A manually moved module list keeps its original horizontal anchor when it is not default.
+            float x = screenWidth - textWidth - 9.0f;
+            // Preserve a manually chosen anchor while keeping the default right alignment.
             if (HUD.getRelativePosX() < 0.98f) x = xAnchor;
             int accent = arrayColor(row, 255);
-            int mode = (int) HUD.starsBackground.getInput();
-            float top = y - (row == 0 ? 2 : 0);
-            float right = x + textWidth + 4;
-            if (mode == 0 || mode == 2)
-                Gui.drawRect((int) (x - 3), (int) top, (int) (x - 2), (int) (y + fontHeight + 2), accent);
-            if (mode != 1) Gui.drawRect((int) (x - 2), (int) top, (int) right, (int) (y + fontHeight + 2), background);
-            if (mode == 3) Gui.drawRect((int) (right - 1), (int) top, (int) right, (int) (y + fontHeight + 2), accent);
-            if (mode == 0 && row == entries.size() - 1)
-                Gui.drawRect((int) (x - 3), (int) (y + fontHeight + 1), (int) right, (int) (y + fontHeight + 2), accent);
-            draw(entry.label, x, y + 1, accent, true);
-            y += fontHeight + 2;
+            float left = x - 5.0f;
+            float right = x + textWidth + 5.0f;
+            float top = y - 2.0f;
+            float bottom = y + fontHeight + 2.0f;
+
+            switch (mode) {
+                case 0: // Outline
+                    RenderUtils.drawRoundedRectangle(left, top, right, bottom, 4.0f,
+                            withAlpha(accent, 210));
+                    RenderUtils.drawRoundedRectangle(left + 1.0f, top + 1.0f, right - 1.0f, bottom - 1.0f,
+                            3.0f, panel);
+                    break;
+                case 1: // Simple
+                    RenderUtils.drawRoundedRectangle(left, top, right, bottom, 4.0f, panel);
+                    break;
+                case 2: // Split
+                    RenderUtils.drawRoundedRectangle(left, top, right, bottom, 4.0f, panel);
+                    RenderUtils.drawRoundedRectangle(left, top + 2.0f, left + 2.5f, bottom - 2.0f,
+                            1.2f, accent);
+                    break;
+                case 3: // Bar
+                default:
+                    RenderUtils.drawRoundedRectangle(left, top, right, bottom, 4.0f, panel);
+                    RenderUtils.drawRoundedRectangle(right - 2.5f, top + 2.0f, right, bottom - 2.0f,
+                            1.2f, accent);
+                    break;
+            }
+
+            draw(entry.label, x, y + 1.0f, accent, true);
+            y += fontHeight + 3.0f;
             row++;
         }
         GL11.glPopMatrix();
@@ -200,16 +221,18 @@ final class HudRenderer {
     private static void drawInventory() {
         int x = (int) HUD.starsInventoryX.getInput();
         int y = (int) HUD.starsInventoryY.getInput();
-        Gui.drawRect(x, y, x + 167, y + 73, 0xFF1D1D1D);
-        Gui.drawRect(x + 1, y + 13, x + 166, y + 72, 0xFF282828);
-        draw("Your Inventory", x + 3, y + 3, 0xFFFFFFFF, true);
+        RenderUtils.drawRoundedRectangle(x, y, x + 167, y + 73, 5.0f, 0xD910141C);
+        RenderUtils.drawRoundedRectangle(x + 1, y + 1, x + 166, y + 14, 4.0f, 0xE51D2633);
+        draw("INVENTORY", x + 7, y + 4, 0xFFFFFFFF, true);
+        Gui.drawRect(x + 6, y + 15, x + 161, y + 16, 0x553F536B);
         RenderHelper.enableGUIStandardItemLighting();
         for (int slot = 9; slot < 36; slot++) {
             ItemStack stack = MC.thePlayer.inventory.mainInventory[slot];
-            if (stack == null) continue;
             int cell = slot - 9;
             int itemX = x + 3 + (cell % 9) * 18;
-            int itemY = y + 16 + (cell / 9) * 18;
+            int itemY = y + 18 + (cell / 9) * 18;
+            RenderUtils.drawRoundedRectangle(itemX, itemY, itemX + 17, itemY + 17, 2.5f, 0x553A4657);
+            if (stack == null) continue;
             MC.getRenderItem().renderItemAndEffectIntoGUI(stack, itemX, itemY);
             MC.getRenderItem().renderItemOverlayIntoGUI(MC.fontRendererObj, stack, itemX, itemY, null);
         }
@@ -221,13 +244,17 @@ final class HudRenderer {
         int y = (int) HUD.starsTargetsY.getInput();
         EntityLivingBase target = KillAura.attackingEntity;
         int width = getTargetsWidth();
-        Gui.drawRect(x, y - 13, x + width, y + getTargetsHeight(), 0xFF1D1D1D);
-        Gui.drawRect(x + 1, y, x + width - 1, y + getTargetsHeight() - 1, 0xFF282828);
-        draw("Your Targets", x + 3, y - 10, 0xFFFFFFFF, true);
+        float bottom = y + getTargetsHeight();
+        RenderUtils.drawRoundedRectangle(x, y - 13, x + width, bottom, 5.0f, 0xD910141C);
+        RenderUtils.drawRoundedRectangle(x + 1, y - 12, x + width - 1, y + 1, 4.0f, 0xE51D2633);
+        draw("TARGETS", x + 7, y - 9, 0xFFFFFFFF, true);
+        Gui.drawRect(x + 6, y + 2, x + width - 6, y + 3, 0x553F536B);
         if (target != null) {
             String distance = (int) MC.thePlayer.getDistanceToEntity(target) + "m";
-            draw(target.getName(), x + 3, y + 3, 0xFFC8C8C8, false);
-            draw(distance, x + width - width(distance) - 3, y + 3, 0xFFC8C8C8, false);
+            draw(target.getName(), x + 7, y + 7, 0xFFE6EBF2, false);
+            draw(distance, x + width - width(distance) - 7, y + 7, 0xFF9DB7D5, false);
+        } else {
+            draw("No active target", x + 7, y + 7, 0xFF8E9AAA, false);
         }
     }
 
