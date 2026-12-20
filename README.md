@@ -199,11 +199,11 @@ is also restricted to background threads.
 WebSocket callbacks (`onOpen`, `onMessage`, `onClose`, and `onError`) run on the
 WebSocket worker thread, not the Minecraft client thread. Do not call Minecraft-
 facing APIs directly from those callbacks; use `client.runOnMainThread(...)`
-when game state or GUI work is needed. Avoid `connect(true)` and `close(true)` on
-the Minecraft thread: blocking connect allows up to 5 seconds for DNS policy
-validation and 10 seconds for the connection, while blocking close is forced shut
-after 5 seconds if the peer does not complete its close handshake. Use the
-non-blocking variants from game callbacks.
+when game state or GUI work is needed. Blocking `connect(true)` and `close(true)` must run inside `client.async()`; they
+are rejected from packet callbacks and the Minecraft thread. Blocking connect
+allows up to 5 seconds for DNS policy validation and 10 seconds for the connection,
+while blocking close is forced shut after 5 seconds if the peer does not complete
+its close handshake. Use the non-blocking variants from game callbacks.
 
 The address check resolves hostnames using a bounded two-thread DNS pool with a
 3-second lookup timeout, and rejects a hostname if any returned address is local,
