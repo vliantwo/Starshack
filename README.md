@@ -169,8 +169,9 @@ or protection against malicious code after it has been approved.
 Remote `load - "https://..."` script sources now require an in-game confirmation
 before StarShack downloads and executes them. Remote script URLs must use HTTPS on port 443 and resolve only to public Internet
 addresses. Redirects must remain HTTPS and on the same host; non-HTTPS, private,
-and cross-host redirects are rejected. Downloads have time and response-size
-limits. Declining the prompt leaves the remote source unexecuted. Confirmation is
+and cross-host redirects are rejected. Downloads have a 5-second connection
+timeout, 10-second read timeout, 30-second total limit, and 5 MB response cap.
+Declining the prompt leaves the remote source unexecuted. Confirmation is
 not a sandbox: approve a remote script only when you trust its author and contents.
 
 
