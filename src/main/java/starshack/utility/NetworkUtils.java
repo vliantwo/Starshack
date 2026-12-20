@@ -177,7 +177,7 @@ public class NetworkUtils {
     public static BufferedImage getImageFromURL(String urlString) {
         HttpURLConnection connection = null;
         try {
-            URL url = new URL(urlString);
+            URL url = NetworkTargetPolicy.validateHttpTarget(urlString).toURL();
             final long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
 
             for (int redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
@@ -207,7 +207,7 @@ public class NetworkUtils {
                         if (newLocation == null || newLocation.isEmpty() || redirects == MAX_REDIRECTS) {
                             return null;
                         }
-                        url = new URL(url, newLocation);
+                        url = NetworkTargetPolicy.validateHttpTarget(new URL(url, newLocation).toString()).toURL();
                         continue;
                     }
                     if (responseCode < 200 || responseCode >= 300) {
@@ -238,7 +238,7 @@ public class NetworkUtils {
                     if (imageURL.isEmpty()) {
                         return null;
                     }
-                    url = new URL(url, imageURL);
+                    url = NetworkTargetPolicy.validateHttpTarget(new URL(url, imageURL).toString()).toURL();
                 } finally {
                     connection.disconnect();
                     connection = null;
