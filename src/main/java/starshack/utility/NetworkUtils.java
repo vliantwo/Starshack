@@ -45,25 +45,35 @@ public class NetworkUtils {
      *                       调用方请一律传 false。该参数保留仅为兼容既有签名。
      */
     public static String getTextFromURL(String _url, boolean appendNewline, boolean sendHardwareId) {
-        String contents = "";
         HttpURLConnection con = null;
-
         try {
-            URL url = new URL(_url);
-            con = (HttpURLConnection) url.openConnection();
-            con.setConnectTimeout(5000);
-            con.setReadTimeout(10000);
-            // sendHardwareId is retained for source compatibility only; no device
-            // identifier is transmitted by this method.
-            contents = getTextFromConnection(con, appendNewline);
-        } catch (IOException ignored) {
-        } finally {
-            if (con != null) {
-                con.disconnect();
+            URI current = NetworkTargetPolicy.validateHttpTarget(_url);
+            final long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+            for (int redirects = 0; redirects <= 5; redirects++) {
+                ensureBeforeDeadline(deadlineNanos);
+                con = (HttpURLConnection) current.toURL().openConnection();
+                con.setInstanceFollowRedirects(false);
+                con.setConnectTimeout(5000);
+                con.setReadTimeout(10000);
+                int status = con.getResponseCode();
+                if (status >= 300 && status < 400) {
+                    String location = con.getHeaderField("Location");
+                    con.disconnect();
+                    con = null;
+                    if (location == null || location.isEmpty() || redirects == 5) return "";
+                    URI redirected = NetworkTargetPolicy.validateHttpTarget(current.resolve(location).toString());
+                    if ("https".equalsIgnoreCase(current.getScheme())
+                            && !"https".equalsIgnoreCase(redirected.getScheme())) return "";
+                    current = redirected;
+                    continue;
+                }
+                return getTextFromConnection(con, appendNewline, deadlineNanos);
             }
-
+        } catch (Exception ignored) {
+        } finally {
+            if (con != null) con.disconnect();
         }
-        return contents;
+        return "";
     }
 
     /**
@@ -148,10 +158,14 @@ public class NetworkUtils {
     }
 
     public static String getTextFromConnection(HttpURLConnection connection, boolean appendIndent) {
+        return getTextFromConnection(connection, appendIndent,
+                System.nanoTime() + TimeUnit.SECONDS.toNanos(30));
+    }
+
+    private static String getTextFromConnection(HttpURLConnection connection, boolean appendIndent, long deadlineNanos) {
         if (connection != null) {
             try {
                 connection.setReadTimeout(10000);
-                final long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
                 byte[] responseBytes;
                 try (InputStream input = connection.getInputStream()) {
                     responseBytes = readBoundedBytes(input, deadlineNanos);
