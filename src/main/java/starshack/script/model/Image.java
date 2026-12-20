@@ -6,10 +6,19 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 
 import java.awt.image.BufferedImage;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class Image {
-    private static final ConcurrentHashMap<String, BufferedImage> imageCache = new ConcurrentHashMap<>();
+    private static final int MAX_CACHED_IMAGES = 128;
+    private static final Map<String, BufferedImage> imageCache =
+            Collections.synchronizedMap(new LinkedHashMap<String, BufferedImage>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> eldest) {
+                    return size() > MAX_CACHED_IMAGES;
+                }
+            });
     public String url;
     public volatile BufferedImage bufferedImage;
     public volatile int height;
