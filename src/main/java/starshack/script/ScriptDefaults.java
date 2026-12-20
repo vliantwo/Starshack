@@ -114,7 +114,7 @@ public class ScriptDefaults {
                     }
                 }
             });
-        } catch (RuntimeException ex) {
+        } catch (RuntimeException | Error ex) {
             PENDING_MAIN_THREAD_TASKS.decrementAndGet();
             throw ex;
         }
