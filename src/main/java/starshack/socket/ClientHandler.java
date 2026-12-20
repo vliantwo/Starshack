@@ -5,6 +5,7 @@ import starshack.module.Module;
 import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -20,6 +21,7 @@ public class ClientHandler implements Runnable {
 
     public ClientHandler(Socket socket) throws IOException {
         this.socket = socket;
+        this.socket.setSoTimeout(10000);
         this.out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
         this.in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
     }
@@ -27,14 +29,41 @@ public class ClientHandler implements Runnable {
     @Override
     public void run() {
         try {
+            String hello = readBoundedLine();
+            if (hello == null || !hello.startsWith("AUTH ")) {
+                send("ERROR authentication required");
+                return;
+            }
+            String suppliedToken = hello.substring(5).trim();
+            if (!SocketBridge.authenticate(suppliedToken)) {
+                send("ERROR authentication failed");
+                return;
+            }
+            socket.setSoTimeout(0);
+            send("AUTH_OK");
+            sendFullState();
+
             String line;
-            while (!closed.get() && (line = in.readLine()) != null) {
+            while (!closed.get() && (line = readBoundedLine()) != null) {
                 SocketBridge.handleCommand(this, line);
             }
         } catch (IOException ignored) {
         } finally {
             close();
         }
+    }
+
+    /** Read one protocol line without allowing an unbounded line allocation. */
+    private String readBoundedLine() throws IOException {
+        StringBuilder line = new StringBuilder();
+        int value;
+        while ((value = in.read()) != -1) {
+            if (value == '\\n') return line.toString();
+            if (value == '\\r') continue;
+            if (line.length() >= 4096) throw new IOException("Socket command exceeds 4096 characters");
+            line.append((char) value);
+        }
+        return line.length() == 0 ? null : line.toString();
     }
 
     public void send(String msg) {
