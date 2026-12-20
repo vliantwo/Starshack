@@ -310,6 +310,7 @@ public class ScriptManager {
                         mc.displayGuiScreen(previousScreen);
                         if (!accepted) {
                             Utils.sendMessage("&eRemote script was not loaded: user declined confirmation.");
+                            loadScripts();
                             return;
                         }
                         REMOTE_SCRIPT_EXECUTOR.execute(new Runnable() {
@@ -321,11 +322,13 @@ public class ScriptManager {
                                     public void run() {
                                         if (externalContents == null || externalContents.isEmpty()) {
                                             Utils.sendMessage("&cFailed to download remote script.");
+                                            loadScripts();
                                             return;
                                         }
                                         int loadIndex = contents.indexOf(line);
                                         if (loadIndex == -1) {
                                             Utils.sendMessage("&cCould not locate remote script directive.");
+                                            loadScripts();
                                             return;
                                         }
                                         String expandedContents = contents.substring(0, loadIndex)
@@ -333,6 +336,16 @@ public class ScriptManager {
                                                 + contents.substring(loadIndex + line.length());
                                         if (processScriptContents(file, expandedContents)) {
                                             loadedHashes.put(file.getName(), calculateHash(file));
+                                        }
+                                        boolean hasMoreRemoteDirectives = false;
+                                        for (String expandedLine : Utils.getTopLevelLines(expandedContents)) {
+                                            if (expandedLine.startsWith("load - \"") && expandedLine.endsWith("\"")) {
+                                                hasMoreRemoteDirectives = true;
+                                                break;
+                                            }
+                                        }
+                                        if (!hasMoreRemoteDirectives) {
+                                            loadScripts();
                                         }
                                     }
                                 });
