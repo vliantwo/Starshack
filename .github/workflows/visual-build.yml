@@ -29,4 +29,4 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Compile and assemble
-        run: bash ./gradlew build --no-daemon
+        run: bash ./gradlew build --no-daemon -Dorg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64
