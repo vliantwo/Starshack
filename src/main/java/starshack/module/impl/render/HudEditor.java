@@ -21,17 +21,22 @@ public final class HudEditor extends GuiScreen {
         HudRenderer.drawEditorPreview();
         NotificationManager.drawEditorPreview();
 
-        drawHandle("MODULE LIST", HUD.posX, HUD.posY, 120, 44, Element.MODULES);
+        drawHandle("MODULE LIST", HUD.posX, HUD.posY, 120, 44, Element.MODULES, mouseX, mouseY);
         drawHandle("INVENTORY", (float) HUD.starsInventoryX.getInput(), (float) HUD.starsInventoryY.getInput(),
-                HudRenderer.getInventoryWidth(), HudRenderer.getInventoryHeight(), Element.INVENTORY);
+                HudRenderer.getInventoryWidth(), HudRenderer.getInventoryHeight(), Element.INVENTORY, mouseX, mouseY);
         drawHandle("TARGETS", (float) HUD.starsTargetsX.getInput(), (float) HUD.starsTargetsY.getInput() - 13,
-                HudRenderer.getTargetsWidth(), HudRenderer.getTargetsHeight() + 13, Element.TARGETS);
+                HudRenderer.getTargetsWidth(), HudRenderer.getTargetsHeight() + 13, Element.TARGETS, mouseX, mouseY);
         drawHandle("NOTIFICATION", NotificationManager.getEditorX(), NotificationManager.getEditorY(),
-                NotificationManager.getEditorWidth(), NotificationManager.getEditorHeight(), Element.NOTIFICATION);
+                NotificationManager.getEditorWidth(), NotificationManager.getEditorHeight(), Element.NOTIFICATION, mouseX, mouseY);
 
         starshack.utility.RenderUtils.drawRoundedRectangle(8, 8, 244, 48, 6.0f, 0xD910141C);
         StarsFonts.bold(18).drawString("STARSHACK  /  HUD EDITOR", 18, 14, 0xFFFFFFFF, true);
         StarsFonts.thin(14).drawString("Drag panels to reposition", 18, 32, 0xFF9EADBF, false);
+
+        starshack.utility.RenderUtils.drawRoundedRectangle(width - 184, 8,
+                width - 8, 30, 5.0f, 0xD910141C);
+        StarsFonts.thin(12).drawCenteredString(width + " x " + height + "  /  DRAG TO MOVE",
+                width - 96, 14, 0xFF9EADBF);
 
         starshack.utility.RenderUtils.drawRoundedRectangle(width - 108, height - 30,
                 width - 8, height - 8, 5.0f, 0xD910141C);
@@ -46,6 +51,9 @@ public final class HudEditor extends GuiScreen {
         for (int y = 0; y < height; y += 24) {
             drawRect(0, y, width, y + 1, 0x12FFFFFF);
         }
+        // Stronger center guides make it easier to balance HUD elements on screen.
+        drawRect(width / 2 - 1, 0, width / 2 + 1, height, 0x1C64D2FF);
+        drawRect(0, height / 2 - 1, width, height / 2 + 1, 0x1C64D2FF);
     }
 
     @Override
@@ -107,14 +115,17 @@ public final class HudEditor extends GuiScreen {
         return false;
     }
 
-    private void drawHandle(String label, float x, float y, float elementWidth, float elementHeight, Element element) {
-        int color = dragged == element ? 0xFF64D2FF : 0xFF0A84FF;
+    private void drawHandle(String label, float x, float y, float elementWidth, float elementHeight,
+                            Element element, int mouseX, int mouseY) {
         float left = x - 3.0f;
         float top = y - 3.0f;
         float right = x + elementWidth + 3.0f;
         float bottom = y + elementHeight + 3.0f;
-        starshack.utility.RenderUtils.drawRoundedRectangle(left, top, right, bottom, 5.0f,
-                dragged == element ? 0x244FCBFF : 0x163F9FFF);
+        boolean active = dragged == element;
+        boolean hovered = contains(mouseX, mouseY, left, top, right - left, bottom - top);
+        int color = active || hovered ? 0xFF8AD8FF : 0xFF4F9CFF;
+        int fill = active ? 0x354FCBFF : (hovered ? 0x284FCBFF : 0x163F9FFF);
+        starshack.utility.RenderUtils.drawRoundedRectangle(left, top, right, bottom, 5.0f, fill);
         starshack.utility.RenderUtils.drawRoundedRectangle(left, top, right, top + 2.0f, 1.0f, color);
         starshack.utility.RenderUtils.drawRoundedRectangle(left + 2.0f, top - 17.0f,
                 left + 2.0f + StarsFonts.thin(13).stringWidth(label) + 12.0f, top - 2.0f,
