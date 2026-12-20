@@ -227,8 +227,9 @@ Calling these guarded APIs directly from a `client.async()` worker throws an
 Schedule game work with `client.runOnMainThread(() -> { ... })`; keep blocking
 I/O and other background work inside `client.async()`. Some non-game helpers
 (such as logging, sleeping, and runtime memory queries) remain usable from worker
-threads. Built-in HTTP text and image downloads are bounded to 5 MB, use connection
-and read timeouts, and enforce a 30-second total deadline. The image cache retains
+threads. Built-in HTTP text and image downloads reject private/reserved IP targets and
+HTTPS downgrade redirects. Responses are bounded to 5 MB, use connection and
+read timeouts, and enforce a 30-second total deadline. The image cache retains
 at most 128 images. The legacy text download helper no longer transmits a hardware
 identifier; its old boolean parameter remains only for source compatibility. This is a targeted API guard, **not a complete thread-safety boundary**:
 scripts may still access Java or Minecraft objects through other exposed paths,
