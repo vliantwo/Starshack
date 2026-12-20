@@ -225,7 +225,7 @@ public class ScriptManager {
                             Utils.sendMessage("&eRemote script was not loaded: user declined confirmation.");
                             return;
                         }
-                        String externalContents = NetworkUtils.getTextFromURL(url, true, false);
+                        String externalContents = NetworkUtils.getTextFromHTTPSURL(url, true);
                         if (externalContents == null || externalContents.isEmpty()) {
                             Utils.sendMessage("&cFailed to download remote script.");
                             return;
