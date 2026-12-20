@@ -46,6 +46,45 @@ public final class NetworkTargetPolicy {
     }
 
 
+    public static URI validateHttpTarget(String value) {
+        try {
+            if (value == null || value.length() > 2048) {
+                throw new IllegalArgumentException("Network URL is missing or too long.");
+            }
+            URI uri = new URI(value);
+            String scheme = uri.getScheme();
+            int defaultPort;
+            if ("https".equalsIgnoreCase(scheme)) {
+                defaultPort = 443;
+            } else if ("http".equalsIgnoreCase(scheme)) {
+                defaultPort = 80;
+            } else {
+                throw new IllegalArgumentException("Only HTTP and HTTPS image URLs are allowed.");
+            }
+            if (uri.getHost() == null || uri.getHost().isEmpty()
+                    || uri.getUserInfo() != null || uri.getFragment() != null
+                    || (uri.getPort() != -1 && uri.getPort() != defaultPort)) {
+                throw new IllegalArgumentException("Only public HTTP/HTTPS endpoints on their standard ports are allowed.");
+            }
+            validatePublicAddresses(uri);
+            return uri;
+        } catch (IllegalArgumentException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Invalid or unresolvable network URL.", ex);
+        }
+    }
+
+    private static void validatePublicAddresses(URI uri) throws Exception {
+        InetAddress[] addresses = InetAddress.getAllByName(uri.getHost());
+        if (addresses.length == 0) throw new IllegalArgumentException("Host did not resolve.");
+        for (InetAddress address : addresses) {
+            if (!isPublicAddress(address)) {
+                throw new IllegalArgumentException("Local, private, or reserved network targets are blocked.");
+            }
+        }
+    }
+
     static void validateHeader(String name, String value, int maxNameLength, int maxValueLength) {
         if (name == null || value == null || name.isEmpty() || name.length() > maxNameLength || value.length() > maxValueLength) {
             throw new IllegalArgumentException("Invalid or excessive network header.");
