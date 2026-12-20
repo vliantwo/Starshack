@@ -1,7 +1,6 @@
 package starshack.script.model;
 
 import starshack.script.Manager;
-import starshack.utility.Utils;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
@@ -58,7 +57,7 @@ public class WebSocket {
                         WebSocket.this.onClose(code, reason, remote);
                     }
                     @Override public void onError(Exception ex) {
-                        releaseSlot();
+                        if (!WebSocket.this.isOpen()) releaseSlot();
                         WebSocket.this.onError(ex);
                     }
                 }
@@ -108,13 +107,11 @@ public class WebSocket {
 
     public boolean connect(boolean block) {
         if (!Manager.enableWebSockets.isToggled()) {
-            Utils.sendMessage("&cFailed to connect to websockets, websockets are not enabled.");
             return false;
         }
         synchronized (this) {
             if (connectStarted) return false;
             if (!reserveSlot()) {
-                Utils.sendMessage("&cWebSocket connection limit reached (2 active connections).");
                 return false;
             }
             connectStarted = true;
