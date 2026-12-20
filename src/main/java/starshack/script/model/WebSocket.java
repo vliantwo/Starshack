@@ -1,6 +1,7 @@
 package starshack.script.model;
 
 import starshack.script.Manager;
+import starshack.utility.NetworkTargetPolicy;
 import net.minecraft.client.Minecraft;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
