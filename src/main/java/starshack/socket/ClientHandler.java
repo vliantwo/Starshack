@@ -17,6 +17,8 @@ public class ClientHandler implements Runnable {
     private final PrintWriter out;
     private final BufferedReader in;
     private final AtomicBoolean closed = new AtomicBoolean(false);
+    private long commandWindowStartNanos = System.nanoTime();
+    private int commandsInWindow;
 
     public ClientHandler(Socket socket) throws IOException {
         this.socket = socket;
@@ -44,12 +46,25 @@ public class ClientHandler implements Runnable {
 
             String line;
             while (!closed.get() && (line = readBoundedLine()) != null) {
+                if (!allowCommand()) {
+                    send("ERROR command rate limit exceeded");
+                    break;
+                }
                 SocketBridge.handleCommand(this, line);
             }
         } catch (IOException ignored) {
         } finally {
             close();
         }
+    }
+
+    private boolean allowCommand() {
+        long now = System.nanoTime();
+        if (now - commandWindowStartNanos >= 10_000_000_000L) {
+            commandWindowStartNanos = now;
+            commandsInWindow = 0;
+        }
+        return ++commandsInWindow <= 60;
     }
 
     /** Read one protocol line without allowing an unbounded line allocation. */
