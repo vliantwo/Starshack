@@ -28,10 +28,10 @@ public class Module {
     private int keycode;
     protected static Minecraft mc;
     private boolean isToggled = false;
-    public boolean canBeEnabled = true;
+    public volatile boolean canBeEnabled = true;
     public boolean ignoreOnSave = false;
     public boolean hidden = false;
-    public Script script = null;
+    public volatile Script script = null;
     public boolean closetModule = false;
     public boolean alwaysOn = false;
     public String lastInfo;
