@@ -29,7 +29,6 @@ public final class HudEditor extends GuiScreen {
         drawHandle("NOTIFICATION", NotificationManager.getEditorX(), NotificationManager.getEditorY(),
                 NotificationManager.getEditorWidth(), NotificationManager.getEditorHeight(), Element.NOTIFICATION);
 
-        net.minecraft.client.gui.Gui.drawRect(8, 8, 244, 48, 0xD910141C);
         starshack.utility.RenderUtils.drawRoundedRectangle(8, 8, 244, 48, 6.0f, 0xD910141C);
         StarsFonts.bold(18).drawString("STARSHACK  /  HUD EDITOR", 18, 14, 0xFFFFFFFF, true);
         StarsFonts.thin(14).drawString("Drag panels to reposition", 18, 32, 0xFF9EADBF, false);
