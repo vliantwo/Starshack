@@ -164,6 +164,13 @@ redirects to non-HTTPS URLs are rejected, and downloads have time and response-s
 limits. Declining the prompt leaves the remote source unexecuted. Confirmation is
 not a sandbox: approve a remote script only when you trust its author and contents.
 
+The scripting API's `client.async(Runnable)` uses a bounded background executor:
+up to 2 tasks can run at once and up to 64 additional tasks can wait in the queue.
+New tasks are rejected when both limits are reached, and a rate-limited warning is
+written to the console. This limits thread and queue growth; it does not impose a
+time limit on tasks that are already running, so scripts should keep background
+work short and responsive.
+
 ## 📜 Legal & License
 
 StarShack is free software, licensed under the **GNU General Public License v3.0 (GPLv3)**.
