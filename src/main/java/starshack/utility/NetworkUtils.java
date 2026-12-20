@@ -1,6 +1,5 @@
 package starshack.utility;
 
-import starshack.script.model.NetworkTargetPolicy;
 
 import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
