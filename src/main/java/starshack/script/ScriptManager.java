@@ -65,12 +65,28 @@ public class ScriptManager {
     }
 
     public Module getModule(Script script) {
-        for (Map.Entry<Script, Module> entry : this.scripts.entrySet()) {
+        for (Map.Entry<Script, Module> entry : snapshotScripts()) {
             if (entry.getKey().equals(script)) {
                 return entry.getValue();
             }
         }
         return null;
+    }
+
+    private List<Map.Entry<Script, Module>> snapshotScripts() {
+        synchronized (scripts) {
+            List<Map.Entry<Script, Module>> snapshot = new ArrayList<>();
+            for (Map.Entry<Script, Module> entry : scripts.entrySet()) {
+                snapshot.add(new AbstractMap.SimpleImmutableEntry<>(entry.getKey(), entry.getValue()));
+            }
+            return snapshot;
+        }
+    }
+
+    private List<Module> snapshotModules() {
+        synchronized (scripts) {
+            return new ArrayList<>(scripts.values());
+        }
     }
 
     public String createScript(String requestedName) {
@@ -98,7 +114,7 @@ public class ScriptManager {
     }
 
     public void loadScripts() {
-        for (Module module : this.scripts.values()) {
+        for (Module module : snapshotModules()) {
             module.disable();
         }
 
@@ -116,10 +132,9 @@ public class ScriptManager {
                 }
             }
         } else {
-            if (!this.scripts.isEmpty()) {
-                Iterator<Map.Entry<Script, Module>> iterator = scripts.entrySet().iterator();
-                while (iterator.hasNext()) {
-                    Map.Entry<Script, Module> entry = iterator.next();
+            List<Map.Entry<Script, Module>> existingScripts = snapshotScripts();
+            if (!existingScripts.isEmpty()) {
+                for (Map.Entry<Script, Module> entry : existingScripts) {
                     String fileName = entry.getKey().file.getName();
                     String hash = calculateHash(entry.getKey().file);
 
@@ -128,7 +143,9 @@ public class ScriptManager {
                         continue; // no changes detected, skip loading
                     }
                     entry.getKey().delete();
-                    iterator.remove();
+                    synchronized (scripts) {
+                        scripts.remove(entry.getKey());
+                    }
                     loadedHashes.remove(fileName);
                 }
             } else {
@@ -167,7 +184,7 @@ public class ScriptManager {
             }
         }
 
-        for (Module module : this.scripts.values()) {
+        for (Module module : snapshotModules()) {
             module.disable();
         }
 
@@ -395,7 +412,9 @@ public class ScriptManager {
         script.run();
         Module module = new Module(script);
         attachManagerSettings(script, module);
-        Stars.scriptManager.scripts.put(script, module);
+        synchronized (Stars.scriptManager.scripts) {
+            Stars.scriptManager.scripts.put(script, module);
+        }
         ScriptDefaults.reloadModules();
         Stars.scriptManager.invoke("onLoad", module);
         return !script.error;
@@ -410,7 +429,7 @@ public class ScriptManager {
     }
 
     public void invoke(String methodName, Module module, Object... args) {
-        for (Map.Entry<Script, Module> entry : this.scripts.entrySet()) {
+        for (Map.Entry<Script, Module> entry : snapshotScripts()) {
             if (((entry.getValue().canBeEnabled() && entry.getValue().isEnabled()) || methodName.equals("onLoad")) && entry.getValue().equals(module)) {
                 entry.getKey().invoke(methodName, args);
             }
