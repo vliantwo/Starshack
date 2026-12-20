@@ -6,6 +6,10 @@ on:
       - visual/modern-gui-hud
   workflow_dispatch:
 
+concurrency:
+  group: starshack-visual-build
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
