@@ -44,15 +44,7 @@ public class Gui extends Module {
     }
 
     @Override
-    public void guiUpdate() {
-        if (starsAccent != null && starsTheme != null) {
-            starsAccent.setVisible((int) starsTheme.getInput() == 3, this);
-        }
-    }
-
-    @Override
     public void onEnable() {
-        guiUpdate();
         if (Utils.nullCheck() && mc.currentScreen == null) {
             if (useStarsGui != null && (int) useStarsGui.getInput() == 1) {
                 // ★ 新界面：直接 new，不用 Stars.clickGui 单例
