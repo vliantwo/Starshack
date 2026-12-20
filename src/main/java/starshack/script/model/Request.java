@@ -87,13 +87,14 @@ public class Request {
                 || (this.userAgent != null && this.userAgent.length() > 512)) {
             throw new IllegalArgumentException("HTTP request exceeds configured limits.");
         }
+        if (!"GET".equals(this.method) && !"POST".equals(this.method)) {
+            throw new IllegalArgumentException("Only GET and POST HTTP methods are allowed.");
+        }
         for (String[] header : this.headers) {
-            if (header == null || header.length < 2 || header[0] == null || header[1] == null
-                    || header[0].length() > 256 || header[1].length() > 8192
-                    || header[0].indexOf('\r') >= 0 || header[0].indexOf('\n') >= 0
-                    || header[1].indexOf('\r') >= 0 || header[1].indexOf('\n') >= 0) {
+            if (header == null || header.length != 2) {
                 throw new IllegalArgumentException("Invalid HTTP header.");
             }
+            NetworkTargetPolicy.validateHeader(header[0], header[1], 256, 8192);
         }
 
         HttpURLConnection con = null;
