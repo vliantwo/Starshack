@@ -201,9 +201,11 @@ public class SocketBridge {
      * 游戏内模块状态变化时调用，同步给所有 GUI
      */
     @SuppressWarnings("unused")
-    public static void notifyModuleState(Module module, boolean enabled) {
-        String name = getModuleName(module);
-        if (name != null) broadcast("STATE " + name + " " + enabled);
+    public static void notifyModuleState(final Module module, final boolean enabled) {
+        runOnGameThread(() -> {
+            String name = getModuleName(module);
+            if (name != null) broadcast("STATE " + name + " " + enabled);
+        });
     }
 
     /**
@@ -219,13 +221,22 @@ public class SocketBridge {
     /**
      * 将涉及模块状态的读写派发到游戏主线程执行，避免 socket 线程与 tick/渲染线程并发修改模块与设置。
      */
-    private static void runOnGameThread(Runnable task) {
+    static void runOnGameThread(Runnable task) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc != null) {
             mc.addScheduledTask(task);
         } else {
             task.run();
         }
+    }
+
+    static void sendFullState(final ClientHandler sender) {
+        runOnGameThread(() -> {
+            if (sender == null || sender.isClosed()) return;
+            for (Module module : getModules()) {
+                sender.send("STATE " + getModuleName(module) + " " + isEnabled(module));
+            }
+        });
     }
 
     static void handleCommand(ClientHandler sender, String raw) {
