@@ -19,6 +19,7 @@ public class Request {
     private static final int MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
     private static final int MAX_REQUEST_BYTES = 1024 * 1024;
     private static final int MAX_HEADERS = 32;
+    private static final int MAX_RESPONSE_HEADERS = 64;
     private static final int MAX_TIMEOUT_MS = 10000;
     private static final int MAX_TOTAL_REQUEST_MS = 30000;
     private static final int MAX_REDIRECTS = 3;
@@ -163,9 +164,14 @@ public class Request {
                 }
                 List<String[]> responseHeaders = new ArrayList<>();
                 for (Map.Entry<String, List<String>> entry : con.getHeaderFields().entrySet()) {
-                    if (entry.getKey() == null || entry.getValue() == null) continue;
+                    if (responseHeaders.size() >= MAX_RESPONSE_HEADERS) break;
+                    if (entry.getKey() == null || entry.getValue() == null
+                            || entry.getKey().length() > 256) continue;
                     for (String value : entry.getValue()) {
-                        responseHeaders.add(new String[]{entry.getKey(), value});
+                        if (responseHeaders.size() >= MAX_RESPONSE_HEADERS) break;
+                        if (value != null && value.length() <= 8192) {
+                            responseHeaders.add(new String[]{entry.getKey(), value});
+                        }
                     }
                 }
                 return new Response(status, contents, responseHeaders);
