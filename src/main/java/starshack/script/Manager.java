@@ -79,8 +79,8 @@ public class Manager extends Module {
             }
         }));
         this.registerSetting(new DescriptionSetting("Privacy"));
-        this.registerSetting(enableHttpRequests = new ButtonSetting("Enable http requests", true));
-        this.registerSetting(enableWebSockets = new ButtonSetting("Enable websockets", true));
+        this.registerSetting(enableHttpRequests = new ButtonSetting("Enable http requests", false));
+        this.registerSetting(enableWebSockets = new ButtonSetting("Enable websockets", false));
         this.canBeEnabled = false;
         this.ignoreOnSave = true;
 
@@ -137,10 +137,10 @@ public class Manager extends Module {
         String requestState = retrieveSetting("enable-http-requests");
         String webSocketsState = retrieveSetting("enable-websockets");
         if (requestState != null) {
-            enableHttpRequests.setEnabled(parseBoolean(requestState, true));
+            enableHttpRequests.setEnabled(parseBoolean(requestState, false));
         }
         if (webSocketsState != null) {
-            enableWebSockets.setEnabled(parseBoolean(webSocketsState, true));
+            enableWebSockets.setEnabled(parseBoolean(webSocketsState, false));
         }
     }
 
