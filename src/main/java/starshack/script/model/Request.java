@@ -137,7 +137,13 @@ public class Request {
                     if (location == null || redirects == MAX_REDIRECTS) {
                         throw new IOException("Too many or invalid HTTPS redirects.");
                     }
-                    current = NetworkTargetPolicy.validate(current.resolve(location).toString(), "https");
+                    URI redirected = current.resolve(location);
+                    NetworkTargetPolicy.validate(redirected.toString(), "https");
+                    if (!current.getHost().equalsIgnoreCase(redirected.getHost())
+                            || effectivePort(current) != effectivePort(redirected)) {
+                        throw new IOException("Cross-origin HTTPS redirects are blocked.");
+                    }
+                    current = redirected;
                     continue;
                 }
 
@@ -163,6 +169,10 @@ public class Request {
             if (con != null) con.disconnect();
         }
         return null;
+    }
+
+    private static int effectivePort(URI uri) {
+        return uri.getPort() == -1 ? 443 : uri.getPort();
     }
 
     private boolean hasContentType() {
