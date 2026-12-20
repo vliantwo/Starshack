@@ -198,7 +198,7 @@ public class Request {
             count = input.read(buffer);
             ensureBeforeDeadline(deadlineNanos);
             if (count == -1) break;
-            if (result.size() + count > MAX_RESPONSE_CHARS) {
+            if (result.size() + count > MAX_RESPONSE_BYTES) {
                 throw new IOException("HTTP response exceeds 5 MB.");
             }
             result.write(buffer, 0, count);
