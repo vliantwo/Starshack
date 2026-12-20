@@ -71,7 +71,7 @@ public class Script {
                     this.instance = this.clazz.newInstance();
                 } catch (Throwable e) {
                     e.printStackTrace();
-                    Utils.sendMessage("&7Script &b" + Utils.extractFileName(this.name) + " &7blocked, &cunsafe code&7 detected!");
+                    sendMessageOnClientThread("&7Script &b" + Utils.extractFileName(this.name) + " &7blocked, &cunsafe code&7 detected!");
                     this.error = true;
                     return false;
                 }
@@ -103,11 +103,11 @@ public class Script {
                 }
             } catch (IllegalAccessException | InvocationTargetException ex) {
                 ReflectiveOperationException er = ex;
-                Utils.sendMessage("&7Runtime error during script &b" + this.name);
+                sendMessageOnClientThread("&7Runtime error during script &b" + this.name);
                 if (er.getCause() == null) {
-                    Utils.sendMessage(" &7err: &cThrowable");
+                    sendMessageOnClientThread(" &7err: &cThrowable");
                 } else {
-                    Utils.sendMessage(" &7err: &c" + er.getCause().getClass().getSimpleName());
+                    sendMessageOnClientThread(" &7err: &c" + er.getCause().getClass().getSimpleName());
                     final StackTraceElement[] stArr = er.getCause().getStackTrace();
                     if (stArr.length > 0) {
                         StackTraceElement st = stArr[0];
@@ -117,8 +117,8 @@ public class Script {
                                 break;
                             }
                         }
-                        Utils.sendMessage(" &7line: &c" + (st.getLineNumber() - STARTING_LINE));
-                        Utils.sendMessage(" &7src: &c" + st.getMethodName());
+                        sendMessageOnClientThread(" &7line: &c" + (st.getLineNumber() - STARTING_LINE));
+                        sendMessageOnClientThread(" &7src: &c" + st.getMethodName());
                     }
                 }
             }
@@ -146,11 +146,11 @@ public class Script {
                 }
             } catch (IllegalAccessException | InvocationTargetException ex) {
                 ReflectiveOperationException er = ex;
-                Utils.sendMessage("&7Runtime error during script &b" + this.name);
+                sendMessageOnClientThread("&7Runtime error during script &b" + this.name);
                 if (er.getCause() == null) {
-                    Utils.sendMessage(" &7err: &cThrowable");
+                    sendMessageOnClientThread(" &7err: &cThrowable");
                 } else {
-                    Utils.sendMessage(" &7err: &c" + er.getCause().getClass().getSimpleName());
+                    sendMessageOnClientThread(" &7err: &c" + er.getCause().getClass().getSimpleName());
                     StackTraceElement[] stArr = er.getCause().getStackTrace();
                     if (stArr.length > 0) {
                         StackTraceElement st = stArr[0];
@@ -160,8 +160,8 @@ public class Script {
                                 break;
                             }
                         }
-                        Utils.sendMessage(" &7line: &c" + (st.getLineNumber() - STARTING_LINE));
-                        Utils.sendMessage(" &7src: &c" + st.getMethodName());
+                        sendMessageOnClientThread(" &7line: &c" + (st.getLineNumber() - STARTING_LINE));
+                        sendMessageOnClientThread(" &7src: &c" + st.getMethodName());
                     }
                 }
             }
@@ -212,11 +212,11 @@ public class Script {
                 return true;
             } catch (IllegalAccessException | InvocationTargetException ex) {
                 ReflectiveOperationException er = ex;
-                Utils.sendMessage("&7Runtime error during script &b" + this.name);
+                sendMessageOnClientThread("&7Runtime error during script &b" + this.name);
                 if (er.getCause() == null) {
-                    Utils.sendMessage(" &7err: &cThrowable");
+                    sendMessageOnClientThread(" &7err: &cThrowable");
                 } else {
-                    Utils.sendMessage(" &7err: &c" + er.getCause().getClass().getSimpleName());
+                    sendMessageOnClientThread(" &7err: &c" + er.getCause().getClass().getSimpleName());
                     final StackTraceElement[] stArr = er.getCause().getStackTrace();
                     if (stArr.length > 0) {
                         StackTraceElement st = stArr[0];
@@ -226,8 +226,8 @@ public class Script {
                                 break;
                             }
                         }
-                        Utils.sendMessage(" &7line: &c" + (st.getLineNumber() - STARTING_LINE));
-                        Utils.sendMessage(" &7src: &c" + st.getMethodName());
+                        sendMessageOnClientThread(" &7line: &c" + (st.getLineNumber() - STARTING_LINE));
+                        sendMessageOnClientThread(" &7src: &c" + st.getMethodName());
                     }
                 }
             }
