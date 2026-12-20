@@ -49,8 +49,7 @@ public class Block {
     }
 
     public Block(int x, int y, int z) {
-        ScriptDefaults.assertMinecraftThread("Block");
-        this(BlockUtils.getBlock(x, y, z), new BlockPos(x, y, z));
+        this(getBlockOnClientThread(x, y, z), new BlockPos(x, y, z));
     }
 
     protected Block(String name, Vec3 position) {
@@ -58,12 +57,16 @@ public class Block {
     }
 
     public Block(String name) {
-        ScriptDefaults.assertMinecraftThread("Block");
         this(name, new Vec3(-1, -1, -1));
     }
 
     public Block(Vec3 position) {
+        this(getBlockOnClientThread(position.x, position.y, position.z),
+                new BlockPos(position.x, position.y, position.z));
+    }
+
+    private static net.minecraft.block.Block getBlockOnClientThread(double x, double y, double z) {
         ScriptDefaults.assertMinecraftThread("Block");
-        this(BlockUtils.getBlock(position.x, position.y, position.z), new BlockPos(position.x, position.y, position.z));
+        return BlockUtils.getBlock(x, y, z);
     }
 }
