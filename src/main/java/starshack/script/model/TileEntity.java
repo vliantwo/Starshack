@@ -1,5 +1,7 @@
 package starshack.script.model;
 
+import starshack.script.ScriptDefaults;
+
 import net.minecraft.tileentity.TileEntitySkull;
 
 public class TileEntity {
@@ -10,6 +12,7 @@ public class TileEntity {
     public String name;
 
     public TileEntity(net.minecraft.tileentity.TileEntity tileEntity) {
+        ScriptDefaults.assertMinecraftThread("TileEntity");
         this.tileEntity = tileEntity;
         this.position = new Vec3(tileEntity.getPos().getX(), tileEntity.getPos().getY(), tileEntity.getPos().getZ());
         this.type = tileEntity.getBlockType().getClass().getSimpleName();
@@ -17,10 +20,12 @@ public class TileEntity {
     }
 
     public Vec3 getPosition() {
+        ScriptDefaults.assertMinecraftThread("TileEntity");
         return position;
     }
 
     public Object[] getSkullData() {
+        ScriptDefaults.assertMinecraftThread("TileEntity");
         if (this.tileEntity instanceof TileEntitySkull) {
             final TileEntitySkull skull = (TileEntitySkull) this.tileEntity;
             final Object[] skullData = {skull.getSkullType(), skull.getSkullRotation(), null, null, null};
