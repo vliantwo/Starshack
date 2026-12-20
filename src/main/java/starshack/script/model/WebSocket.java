@@ -82,6 +82,9 @@ public class WebSocket {
                 }
                 : new WebSocketClient(target, new Draft_6455(Collections.<IExtension>emptyList(), MAX_MESSAGE_BYTES), safeHeaders, 10000) {
                     @Override public void onOpen(ServerHandshake handshake) {
+                        synchronized (WebSocket.this) {
+                            everOpened = true;
+                        }
                         WebSocket.this.onOpen(handshake.getHttpStatus(), handshake.getHttpStatusMessage());
                     }
                     @Override public void onMessage(String message) {
