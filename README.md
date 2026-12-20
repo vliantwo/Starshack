@@ -219,7 +219,8 @@ time limit on tasks that are already running, so scripts should keep background
 work short and responsive.
 
 Minecraft-facing script APIs for the player, world, inventory, network, input,
-GUI, and rendering now check that they are called on the Minecraft client thread.
+GUI, rendering, and the Entity/ItemStack/Block/TileEntity/NetworkPlayer/Simulation
+model wrappers now check that they are called on the Minecraft client thread.
 Calling these guarded APIs directly from a `client.async()` worker throws an
 `IllegalStateException` instead of touching game state from the wrong thread.
 Schedule game work with `client.runOnMainThread(() -> { ... })`; keep blocking
