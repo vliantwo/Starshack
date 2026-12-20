@@ -85,17 +85,38 @@ public class ScriptDefaults {
             new ThreadPoolExecutor.AbortPolicy()
     );
     private static final Minecraft mc = Minecraft.getMinecraft();
+    private static final int MAX_PENDING_MAIN_THREAD_TASKS = 256;
+    private static final AtomicInteger PENDING_MAIN_THREAD_TASKS = new AtomicInteger();
 
     /**
      * Schedules Minecraft-facing script work on the client thread.
      * Use this from client.async() before touching player, world, GUI, inventory,
      * input, network, or rendering APIs.
      */
-    public static void runOnMainThread(Runnable task) {
+    public static void runOnMainThread(final Runnable task) {
         if (task == null) {
             return;
         }
-        mc.addScheduledTask(task);
+        int pending = PENDING_MAIN_THREAD_TASKS.incrementAndGet();
+        if (pending > MAX_PENDING_MAIN_THREAD_TASKS) {
+            PENDING_MAIN_THREAD_TASKS.decrementAndGet();
+            throw new IllegalStateException("[Starshack] Main-thread task queue limit reached (256).");
+        }
+        try {
+            mc.addScheduledTask(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        task.run();
+                    } finally {
+                        PENDING_MAIN_THREAD_TASKS.decrementAndGet();
+                    }
+                }
+            });
+        } catch (RuntimeException ex) {
+            PENDING_MAIN_THREAD_TASKS.decrementAndGet();
+            throw ex;
+        }
     }
 
     /**
