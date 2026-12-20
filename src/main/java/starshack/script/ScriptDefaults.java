@@ -109,10 +109,18 @@ public class ScriptDefaults {
                     + "Use client.runOnMainThread(() -> { ... }) from client.async().");
         }
     }
+
+    private static void requireBackgroundThread(String api) {
+        if (mc.isCallingFromMinecraftThread()) {
+            throw new IllegalStateException("[Starshack] " + api
+                    + " may block; run it inside client.async() instead.");
+        }
+    }
     public static final Bridge bridge = new Bridge();
     private static final LinkedHashMap<String, Module> modulesMap = new LinkedHashMap<>();
 
     public static void reloadModules() {
+        requireMinecraftThread("reloadModules");
         modulesMap.clear();
         for (Module module : Stars.getModuleManager().getModules()) {
             modulesMap.put(module.getName(), module);
@@ -432,6 +440,7 @@ public class ScriptDefaults {
         }
 
         public static void sleep(long ms) {
+            requireBackgroundThread("client.sleep");
             try {
                 Thread.sleep(ms);
             } catch (InterruptedException ignored) {
@@ -464,6 +473,7 @@ public class ScriptDefaults {
         }
 
         public static void sleep(int ms) {
+            requireBackgroundThread("client.sleep");
             try {
                 Thread.sleep(ms);
             } catch (Exception e) {
