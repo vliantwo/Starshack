@@ -50,6 +50,8 @@ public class ScriptManager {
     public String COMPILED_DIR = Utils.getCompilerDirectory();
     public String jarPath = ((String[]) ScriptManager.class.getProtectionDomain().getCodeSource().getLocation().getPath().split("\\.jar!"))[0].substring(5) + ".jar";
     private Map<String, String> loadedHashes = new HashMap<>();
+    private final Set<String> pendingTrustHashes = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+    private static final String TRUST_DIRECTORY = ".trusted";
 
     public ScriptManager() {
         directory = new File(mc.mcDataDir + File.separator + "keystrokes", "scripts");
@@ -200,7 +202,72 @@ public class ScriptManager {
         if (scriptContents.length() == 0) {
             return false;
         }
-        return processScriptContents(file, scriptContents.toString());
+
+        final String contents = scriptContents.toString();
+        final String sourceHash = calculateHash(file);
+        if (sourceHash.isEmpty()) {
+            Utils.sendMessage("&cCould not verify script contents; script was not loaded.");
+            return false;
+        }
+
+        if (!isScriptTrusted(sourceHash)) {
+            requestLocalScriptTrust(file, contents, sourceHash);
+            return false;
+        }
+        return processScriptContents(file, contents);
+    }
+
+    /**
+     * Local Java scripts are executable code. Require explicit approval for each
+     * new source hash, and remember approval only for that exact content.
+     */
+    private boolean isScriptTrusted(String sourceHash) {
+        File trustDirectory = new File(directory, TRUST_DIRECTORY);
+        return new File(trustDirectory, sourceHash + ".approved").isFile();
+    }
+
+    private void requestLocalScriptTrust(final File file, final String contents, final String sourceHash) {
+        if (!pendingTrustHashes.add(sourceHash)) {
+            return;
+        }
+
+        final GuiScreen previousScreen = mc.currentScreen;
+        final String displayName = file.getName();
+        mc.displayGuiScreen(new GuiYesNo(new GuiYesNoCallback() {
+            @Override
+            public void confirmClicked(boolean accepted, int id) {
+                mc.displayGuiScreen(previousScreen);
+                pendingTrustHashes.remove(sourceHash);
+                if (!accepted) {
+                    Utils.sendMessage("&eScript was not loaded: user declined trust confirmation.");
+                    return;
+                }
+
+                try {
+                    File trustDirectory = new File(directory, TRUST_DIRECTORY);
+                    if (!trustDirectory.exists() && !trustDirectory.mkdirs()) {
+                        Utils.sendMessage("&cCould not save script approval; script was not loaded.");
+                        return;
+                    }
+                    File approval = new File(trustDirectory, sourceHash + ".approved");
+                    if (!approval.exists()) {
+                        Files.write(approval.toPath(), ("Approved SHA-256: " + sourceHash + "\\n").getBytes(StandardCharsets.UTF_8));
+                    }
+                } catch (Exception ex) {
+                    Utils.sendMessage("&cCould not save script approval; script was not loaded.");
+                    ex.printStackTrace();
+                    return;
+                }
+
+                if (processScriptContents(file, contents)) {
+                    loadedHashes.put(file.getName(), sourceHash);
+                    refreshScriptModules();
+                    ScriptDefaults.reloadModules();
+                }
+            }
+        }, "Trust local script?", "This local script can execute Java code and control the game:\\n"
+                + displayName + "\\n\\nOnly trust scripts from sources you control or understand. "
+                + "Changing the file will require approval again.", 0));
     }
 
     /**
