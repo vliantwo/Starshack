@@ -1,6 +1,7 @@
 package starshack.script.model;
 
 import starshack.script.Manager;
+import net.minecraft.client.Minecraft;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -82,6 +83,9 @@ public class Request {
     public Response fetch() {
         if (!Manager.enableHttpRequests.isToggled()) {
             return new Response(404, "");
+        }
+        if (Minecraft.getMinecraft().isCallingFromMinecraftThread()) {
+            throw new IllegalStateException("HTTP requests may block; call Request.fetch() inside client.async().");
         }
         if (this.url == null || this.url.isEmpty()) return null;
         if (this.headers == null || this.headers.size() > MAX_HEADERS
