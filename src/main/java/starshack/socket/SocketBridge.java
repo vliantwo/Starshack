@@ -233,7 +233,8 @@ public class SocketBridge {
             return;
         }
         int pending = PENDING_GAME_TASKS.incrementAndGet();
-        if (!critical && pending > MAX_PENDING_GAME_TASKS) {
+        int limit = critical ? MAX_PENDING_GAME_TASKS : MAX_PENDING_GAME_TASKS - 1;
+        if (pending > limit) {
             PENDING_GAME_TASKS.decrementAndGet();
             System.err.println("[SocketBridge] Dropped a game-state task because the pending task limit was reached.");
             return;
