@@ -222,14 +222,18 @@ public class SocketBridge {
     /**
      * 将涉及模块状态的读写派发到游戏主线程执行，避免 socket 线程与 tick/渲染线程并发修改模块与设置。
      */
-    static void runOnGameThread(final Runnable task) {
+    static void runOnGameThread(Runnable task) {
+        runOnGameThread(task, false);
+    }
+
+    private static void runOnGameThread(final Runnable task, boolean critical) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null) {
             System.err.println("[SocketBridge] Dropped a game-state task because Minecraft is not initialized.");
             return;
         }
         int pending = PENDING_GAME_TASKS.incrementAndGet();
-        if (pending > MAX_PENDING_GAME_TASKS) {
+        if (!critical && pending > MAX_PENDING_GAME_TASKS) {
             PENDING_GAME_TASKS.decrementAndGet();
             System.err.println("[SocketBridge] Dropped a game-state task because the pending task limit was reached.");
             return;
@@ -540,6 +544,6 @@ public class SocketBridge {
                 }
             }
             externallyEnabled.clear();
-        });
+        }, true);
     }
 }
