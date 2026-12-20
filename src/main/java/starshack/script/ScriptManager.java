@@ -16,6 +16,9 @@ import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
 import java.awt.*;
 import java.io.File;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -49,6 +52,9 @@ public class ScriptManager {
     private Map<String, String> loadedHashes = new HashMap<>();
     private final Set<String> pendingTrustHashes = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private static final String TRUST_DIRECTORY = ".trusted";
+    private static final int MAX_LOCAL_SCRIPT_BYTES = 1024 * 1024;
+    private static final int MAX_EXPANDED_SCRIPT_BYTES = 5 * 1024 * 1024;
+    private static final int MAX_REMOTE_LOAD_DEPTH = 5;
     private boolean remoteConfirmationPending;
 
     public ScriptManager() {
@@ -211,7 +217,7 @@ public class ScriptManager {
         final byte[] sourceBytes;
         final String contents;
         try {
-            sourceBytes = Files.readAllBytes(file.toPath());
+            sourceBytes = readScriptBytes(file);
             contents = new String(sourceBytes, StandardCharsets.UTF_8);
         } catch (Exception ex) {
             ex.printStackTrace();
@@ -265,7 +271,7 @@ public class ScriptManager {
 
                 final byte[] approvedBytes;
                 try {
-                    approvedBytes = Files.readAllBytes(file.toPath());
+                    approvedBytes = readScriptBytes(file);
                 } catch (Exception readError) {
                     Utils.sendMessage("&cCould not re-read script; it was not loaded.");
                     loadScripts();
@@ -314,14 +320,27 @@ public class ScriptManager {
     }
 
     private boolean processScriptContents(final File file, final String contents, final String expectedSourceHash) {
+        return processScriptContents(file, contents, expectedSourceHash, 0);
+    }
+
+    private boolean processScriptContents(final File file, final String contents,
+                                          final String expectedSourceHash, final int remoteDepth) {
         if (expectedSourceHash == null || expectedSourceHash.isEmpty()
                 || !expectedSourceHash.equals(calculateHash(file))) {
             Utils.sendMessage("&eScript changed during loading; it was not executed.");
             return false;
         }
+        if (contents.getBytes(StandardCharsets.UTF_8).length > MAX_EXPANDED_SCRIPT_BYTES) {
+            Utils.sendMessage("&cExpanded script exceeds the 5 MB limit.");
+            return false;
+        }
         List<String> topLevelLines = Utils.getTopLevelLines(contents);
         for (final String line : topLevelLines) {
             if (line.startsWith("load - \"") && line.endsWith("\"")) {
+                if (remoteDepth >= MAX_REMOTE_LOAD_DEPTH) {
+                    Utils.sendMessage("&cRemote script nesting exceeds the 5-level limit.");
+                    return false;
+                }
                 final String url = line.substring("load - \"".length(), line.length() - 1).trim();
                 try {
                     URL parsedUrl = new URL(url);
@@ -382,7 +401,7 @@ public class ScriptManager {
                                         String expandedContents = contents.substring(0, loadIndex)
                                                 + externalContents
                                                 + contents.substring(loadIndex + line.length());
-                                        if (processScriptContents(file, expandedContents, expectedSourceHash)) {
+                                        if (processScriptContents(file, expandedContents, expectedSourceHash, remoteDepth + 1)) {
                                             if (expectedSourceHash.equals(calculateHash(file))) {
                                                 loadedHashes.put(file.getName(), expectedSourceHash);
                                             }
@@ -460,9 +479,24 @@ public class ScriptManager {
         return null;
     }
 
+    private byte[] readScriptBytes(File file) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        try (InputStream input = Files.newInputStream(file.toPath())) {
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                if (output.size() + count > MAX_LOCAL_SCRIPT_BYTES) {
+                    throw new IOException("Local script exceeds the 1 MB source limit.");
+                }
+                output.write(buffer, 0, count);
+            }
+        }
+        return output.toByteArray();
+    }
+
     private String calculateHash(File file) {
         try {
-            return calculateHash(Files.readAllBytes(file.toPath()));
+            return calculateHash(readScriptBytes(file));
         } catch (Exception e) {
             return "";
         }
