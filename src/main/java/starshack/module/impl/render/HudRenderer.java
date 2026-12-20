@@ -14,6 +14,7 @@ import org.lwjgl.opengl.GL11;
 import starshack.module.Module;
 import starshack.module.ModuleManager;
 import starshack.module.impl.combat.KillAura;
+import starshack.utility.RenderUtils;
 import starshack.utility.font.StarsFontRenderer;
 
 import java.awt.*;
