@@ -1,0 +1,30 @@
+name: Visual branch build
+
+on:
+  push:
+    branches:
+      - visual/modern-gui-hud
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Minecraft 1.8.9 / Java 8
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compile and assemble
+        run: ./gradlew build --no-daemon
