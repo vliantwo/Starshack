@@ -70,6 +70,7 @@ public class ScriptDefaults {
     // Script async work is deliberately bounded: at most two running tasks and
     // 64 waiting tasks. This prevents scripts from creating unbounded threads.
     private static final AtomicInteger asyncThreadNumber = new AtomicInteger();
+    private static final ThreadLocal<Boolean> SCRIPT_ASYNC_CONTEXT = new ThreadLocal<>();
     private static final AtomicLong lastAsyncRejectionLog = new AtomicLong();
     private static final ThreadPoolExecutor asyncExecutor = new ThreadPoolExecutor(
             2, 2, 0L, TimeUnit.MILLISECONDS,
@@ -136,11 +137,15 @@ public class ScriptDefaults {
         requireMinecraftThread(api);
     }
 
-    private static void requireBackgroundThread(String api) {
-        if (mc.isCallingFromMinecraftThread()) {
+    public static void assertScriptAsyncThread(String api) {
+        if (!Boolean.TRUE.equals(SCRIPT_ASYNC_CONTEXT.get())) {
             throw new IllegalStateException("[Starshack] " + api
-                    + " may block; run it inside client.async() instead.");
+                    + " may block and must run inside client.async().");
         }
+    }
+
+    private static void requireBackgroundThread(String api) {
+        assertScriptAsyncThread(api);
     }
     public static final Bridge bridge = new Bridge();
     private static final LinkedHashMap<String, Module> modulesMap = new LinkedHashMap<>();
@@ -204,7 +209,17 @@ public class ScriptDefaults {
             }
 
             try {
-                asyncExecutor.execute(method);
+                asyncExecutor.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        SCRIPT_ASYNC_CONTEXT.set(Boolean.TRUE);
+                        try {
+                            method.run();
+                        } finally {
+                            SCRIPT_ASYNC_CONTEXT.remove();
+                        }
+                    }
+                });
             } catch (RejectedExecutionException rejected) {
                 // Avoid flooding the log if a script continuously submits work.
                 long now = System.currentTimeMillis();
