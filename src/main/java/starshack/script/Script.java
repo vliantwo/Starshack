@@ -23,6 +23,10 @@ public class Script {
     public ScriptEvents event;
     public File file;
 
+    private void sendMessageOnClientThread(final String message) {
+        ScriptDefaults.runOnMainThread(() -> Utils.sendMessage(message));
+    }
+
     public Script(String name) {
         this.name = name;
         this.scriptName = "sc_" + name.replace(" ", "").replace(")", "_").replace("(", "_") + "_" + Utils.generateRandomString(5);
