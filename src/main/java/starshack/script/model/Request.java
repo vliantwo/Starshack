@@ -106,14 +106,14 @@ public class Request {
                 con.setRequestMethod(this.method);
                 con.setConnectTimeout(clampTimeout(this.connectionTimeout));
                 con.setReadTimeout(clampTimeout(this.readTimeout));
-                con.setRequestProperty("User-Agent", this.userAgent.isEmpty()
+                con.setRequestProperty("User-Agent", (this.userAgent == null || this.userAgent.isEmpty())
                         ? "StarShack-Script/1.0" : this.userAgent);
 
                 for (String[] header : this.headers) {
                     con.setRequestProperty(header[0], header[1]);
                 }
 
-                if ("POST".equals(this.method) && !this.content.isEmpty()) {
+                if ("POST".equals(this.method) && this.content != null && !this.content.isEmpty()) {
                     byte[] out = this.content.getBytes(StandardCharsets.UTF_8);
                     if (out.length > MAX_REQUEST_BYTES) throw new IOException("Request body too large.");
                     con.setDoOutput(true);
