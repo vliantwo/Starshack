@@ -125,8 +125,10 @@ public class ScriptDefaults {
         for (Module module : Stars.getModuleManager().getModules()) {
             modulesMap.put(module.getName(), module);
         }
-        for (Module module : Stars.scriptManager.scripts.values()) {
-            modulesMap.put(module.getName(), module);
+        synchronized (Stars.scriptManager.scripts) {
+            for (Module module : Stars.scriptManager.scripts.values()) {
+                modulesMap.put(module.getName(), module);
+            }
         }
     }
 
