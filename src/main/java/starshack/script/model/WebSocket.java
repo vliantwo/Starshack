@@ -8,89 +8,89 @@ import org.java_websocket.handshake.ServerHandshake;
 import java.net.URI;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class WebSocket {
+    private static final int MAX_CONNECTIONS = 2;
+    private static final int MAX_MESSAGE_CHARS = 65536;
+    private static final long SEND_WINDOW_MS = 10000L;
+    private static final int MAX_SENDS_PER_WINDOW = 20;
+    private static final AtomicInteger ACTIVE_CONNECTIONS = new AtomicInteger();
+
     private final WebSocketClient client;
+    private volatile boolean slotReserved;
+    private long sendWindowStart;
+    private int sendsInWindow;
 
     public WebSocket(String serverURI) {
-        this.client = createWebSocketClient(serverURI);
+        this.client = createWebSocketClient(serverURI, null);
     }
 
     public WebSocket(String serverUri, Map<String, String> httpHeaders) {
         this.client = createWebSocketClient(serverUri, httpHeaders);
     }
 
-    private WebSocketClient createWebSocketClient(String serverUri) {
-        return new WebSocketClient(toURI(serverUri)) {
-            @Override
-            public void onOpen(ServerHandshake handshakedata) {
-                WebSocket.this.onOpen(handshakedata.getHttpStatus(), handshakedata.getHttpStatusMessage());
-            }
-
-            @Override
-            public void onMessage(String message) {
-                WebSocket.this.onMessage(message);
-            }
-
-            @Override
-            public void onClose(int code, String reason, boolean remote) {
-                WebSocket.this.onClose(code, reason, remote);
-            }
-
-            @Override
-            public void onError(Exception ex) {
-                WebSocket.this.onError(ex);
-            }
-        };
-    }
-
     private WebSocketClient createWebSocketClient(String serverUri, Map<String, String> httpHeaders) {
-        return new WebSocketClient(toURI(serverUri), httpHeaders) {
-            @Override
-            public void onOpen(ServerHandshake handshakedata) {
-                WebSocket.this.onOpen(handshakedata.getHttpStatus(), handshakedata.getHttpStatusMessage());
-            }
-
-            @Override
-            public void onMessage(String message) {
-                WebSocket.this.onMessage(message);
-            }
-
-            @Override
-            public void onClose(int code, String reason, boolean remote) {
-                WebSocket.this.onClose(code, reason, remote);
-            }
-
-            @Override
-            public void onError(Exception ex) {
-                WebSocket.this.onError(ex);
-            }
-        };
+        final URI target = NetworkTargetPolicy.validate(serverUri, "wss");
+        WebSocketClient websocket = httpHeaders == null
+                ? new WebSocketClient(target) {
+                    @Override public void onOpen(ServerHandshake handshake) {
+                        reserveSlot();
+                        WebSocket.this.onOpen(handshake.getHttpStatus(), handshake.getHttpStatusMessage());
+                    }
+                    @Override public void onMessage(String message) {
+                        if (message != null && message.length() <= MAX_MESSAGE_CHARS) WebSocket.this.onMessage(message);
+                        else WebSocket.this.onError(new IllegalArgumentException("WebSocket message exceeds 64 KB."));
+                    }
+                    @Override public void onClose(int code, String reason, boolean remote) {
+                        releaseSlot();
+                        WebSocket.this.onClose(code, reason, remote);
+                    }
+                    @Override public void onError(Exception ex) { WebSocket.this.onError(ex); }
+                }
+                : new WebSocketClient(target, httpHeaders) {
+                    @Override public void onOpen(ServerHandshake handshake) {
+                        reserveSlot();
+                        WebSocket.this.onOpen(handshake.getHttpStatus(), handshake.getHttpStatusMessage());
+                    }
+                    @Override public void onMessage(String message) {
+                        if (message != null && message.length() <= MAX_MESSAGE_CHARS) WebSocket.this.onMessage(message);
+                        else WebSocket.this.onError(new IllegalArgumentException("WebSocket message exceeds 64 KB."));
+                    }
+                    @Override public void onClose(int code, String reason, boolean remote) {
+                        releaseSlot();
+                        WebSocket.this.onClose(code, reason, remote);
+                    }
+                    @Override public void onError(Exception ex) { WebSocket.this.onError(ex); }
+                };
+        websocket.setConnectionLostTimeout(30);
+        return websocket;
     }
 
-    private static URI toURI(String uri) {
-        try {
-            return new URI(uri);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+    private synchronized void reserveSlot() {
+        if (slotReserved) return;
+        int current;
+        do {
+            current = ACTIVE_CONNECTIONS.get();
+            if (current >= MAX_CONNECTIONS) {
+                client.close();
+                return;
+            }
+        } while (!ACTIVE_CONNECTIONS.compareAndSet(current, current + 1));
+        slotReserved = true;
+    }
+
+    private synchronized void releaseSlot() {
+        if (slotReserved) {
+            slotReserved = false;
+            ACTIVE_CONNECTIONS.decrementAndGet();
         }
     }
 
-    public void onOpen(short status, String message) {
-
-    }
-
-    public void onMessage(String message) {
-
-    }
-
-    public void onClose(int code, String reason, boolean remote) {
-
-    }
-
-    public void onError(Exception ex) {
-
-    }
+    public void onOpen(short status, String message) { }
+    public void onMessage(String message) { }
+    public void onClose(int code, String reason, boolean remote) { }
+    public void onError(Exception ex) { }
 
     public boolean connect(boolean block) {
         if (!Manager.enableWebSockets.isToggled()) {
@@ -99,21 +99,28 @@ public class WebSocket {
         }
         if (block) {
             try {
-                // 带超时的阻塞连接，避免无超时卡死调用线程（常为游戏线程）
                 return client.connectBlocking(10, TimeUnit.SECONDS);
-            } catch (InterruptedException e) {
+            } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
-                throw new RuntimeException(e);
+                throw new RuntimeException(ex);
             }
-        } else {
-            client.connect();
-            // 1.6.0 无 isConnected/isConnecting：engine 在 connect() 内同步创建，
-            // isOpen()/isClosed() 初始均为 false；未关闭即“已发起且仍在握手/已连接”
-            return !client.isClosed();
         }
+        client.connect();
+        return !client.isClosed();
     }
 
-    public void send(String message) {
+    public synchronized void send(String message) {
+        if (message == null || message.length() > MAX_MESSAGE_CHARS) {
+            throw new IllegalArgumentException("WebSocket message must be at most 64 KB.");
+        }
+        long now = System.currentTimeMillis();
+        if (now - sendWindowStart >= SEND_WINDOW_MS) {
+            sendWindowStart = now;
+            sendsInWindow = 0;
+        }
+        if (++sendsInWindow > MAX_SENDS_PER_WINDOW) {
+            throw new IllegalStateException("WebSocket send rate limit exceeded (20 messages per 10 seconds).");
+        }
         client.send(message);
     }
 
@@ -121,9 +128,11 @@ public class WebSocket {
         if (block) {
             try {
                 client.closeBlocking();
-            } catch (InterruptedException e) {
+            } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
-                throw new RuntimeException(e);
+                throw new RuntimeException(ex);
+            } finally {
+                releaseSlot();
             }
         } else {
             client.close();
@@ -131,6 +140,6 @@ public class WebSocket {
     }
 
     public boolean isOpen() {
-        return this.client == null ? false : this.client.isOpen();
+        return client != null && client.isOpen();
     }
 }
