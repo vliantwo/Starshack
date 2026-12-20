@@ -152,6 +152,14 @@ reach capabilities through APIs and objects already available to them. Only run
 scripts from sources you trust. Do not use the class loader as a security
 boundary for untrusted scripts.
 
+The class-reference filter has an explicit Java utility allowlist rather than
+opening all of `java.util` and `java.awt`. The built-in collection, atomic,
+matcher, and color types remain available; other Java utility classes and
+subpackages are not granted automatically. Minecraft and LWJGL APIs remain
+broadly exposed for script compatibility, so this is a reduction in accidental
+API exposure, not a security boundary or a guarantee that scripts cannot access
+files, networks, processes, or other sensitive capabilities.
+
 Local `.java` scripts now require an in-game trust confirmation before their first
 execution. Approval is tied to the exact source SHA-256 hash and is stored in the
 scripts directory under `.trusted`; changing the script contents requires a new
