@@ -15,14 +15,11 @@ import net.minecraftforge.common.MinecraftForge;
 import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
 import java.awt.*;
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.util.*;
 import java.util.List;
@@ -331,7 +328,9 @@ public class ScriptManager {
                         mc.displayGuiScreen(previousScreen);
                         if (!accepted) {
                             Utils.sendMessage("&eRemote script was not loaded: user declined confirmation.");
-                            loadedHashes.put(file.getName(), calculateHash(file));
+                            if (expectedSourceHash.equals(calculateHash(file))) {
+                                loadedHashes.put(file.getName(), expectedSourceHash);
+                            }
                             loadScripts();
                             return;
                         }
