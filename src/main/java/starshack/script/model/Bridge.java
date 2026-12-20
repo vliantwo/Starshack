@@ -22,13 +22,13 @@ public class Bridge {
         }
     }
 
-    public void add(String key, Object value) {
+    public synchronized void add(String key, Object value) {
         key = validateKey(key);
         ensureCapacity(key);
         map.put(key, value == null ? NULL_VALUE : value);
     }
 
-    public void add(String key) {
+    public synchronized void add(String key) {
         key = validateKey(key);
         ensureCapacity(key);
         map.put(key, NULL_VALUE);
