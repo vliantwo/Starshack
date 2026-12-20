@@ -4,6 +4,14 @@ import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.URI;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Restricts script-originated network connections to public Internet endpoints.
@@ -11,6 +19,18 @@ import java.net.URI;
  * when connecting, so it is not a complete defence against DNS rebinding.
  */
 public final class NetworkTargetPolicy {
+    private static final AtomicInteger DNS_THREAD_NUMBER = new AtomicInteger();
+    private static final ThreadPoolExecutor DNS_EXECUTOR = new ThreadPoolExecutor(
+            2, 2, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<Runnable>(2),
+            new ThreadFactory() {
+                @Override
+                public Thread newThread(Runnable runnable) {
+                    Thread thread = new Thread(runnable, "StarShack-NetworkDNS-" + DNS_THREAD_NUMBER.incrementAndGet());
+                    thread.setDaemon(true);
+                    return thread;
+                }
+            }, new ThreadPoolExecutor.AbortPolicy());
+
     private NetworkTargetPolicy() {
     }
 
@@ -78,8 +98,26 @@ public final class NetworkTargetPolicy {
         }
     }
 
-    private static void validatePublicAddresses(URI uri) throws Exception {
-        InetAddress[] addresses = InetAddress.getAllByName(uri.getHost());
+    private static void validatePublicAddresses(final URI uri) throws Exception {
+        Future<InetAddress[]> lookup = DNS_EXECUTOR.submit(new java.util.concurrent.Callable<InetAddress[]>() {
+            @Override
+            public InetAddress[] call() throws Exception {
+                return InetAddress.getAllByName(uri.getHost());
+            }
+        });
+        final InetAddress[] addresses;
+        try {
+            addresses = lookup.get(3, TimeUnit.SECONDS);
+        } catch (TimeoutException ex) {
+            lookup.cancel(true);
+            throw new IllegalArgumentException("DNS lookup timed out.", ex);
+        } catch (ExecutionException ex) {
+            throw new IllegalArgumentException("Host could not be resolved.", ex.getCause());
+        } catch (InterruptedException ex) {
+            lookup.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new IllegalArgumentException("DNS lookup interrupted.", ex);
+        }
         if (addresses.length == 0) throw new IllegalArgumentException("Host did not resolve.");
         for (InetAddress address : addresses) {
             if (!isPublicAddress(address)) {
