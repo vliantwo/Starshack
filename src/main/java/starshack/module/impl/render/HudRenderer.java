@@ -229,7 +229,7 @@ final class HudRenderer {
             RenderUtils.drawRoundedRectangle(x - 5, y - 4, x + stacks.size() * 16 + 1, y + 20,
                     5.0f, 0xA910141C);
             RenderUtils.drawRoundedRectangle(x - 4, y - 3, x + stacks.size() * 16, y - 2,
-                    1.0f, 0x2264D2FF);
+                    1.0f, 0xFF4F9CFF);
         }
         RenderHelper.enableGUIStandardItemLighting();
         for (ItemStack stack : stacks) {
@@ -246,17 +246,17 @@ final class HudRenderer {
         if (MC.thePlayer == null) return;
         int x = (int) HUD.starsInventoryX.getInput();
         int y = (int) HUD.starsInventoryY.getInput();
-        RenderUtils.drawRoundedRectangle(x, y, x + 167, y + 73, 5.0f, 0xD910141C);
-        RenderUtils.drawRoundedRectangle(x + 1, y + 1, x + 166, y + 14, 4.0f, 0xE51D2633);
+        RenderUtils.drawRoundedRectangle(x, y, x + 167, y + 73, 5.0f, 0xF0111720);
+        RenderUtils.drawRoundedRectangle(x + 1, y + 1, x + 166, y + 14, 4.0f, 0xFF1A2431);
         draw("INVENTORY", x + 7, y + 4, 0xFFFFFFFF, true);
-        Gui.drawRect(x + 6, y + 15, x + 161, y + 16, 0x553F536B);
+        Gui.drawRect(x + 6, y + 15, x + 161, y + 16, 0xFF303B4A);
         RenderHelper.enableGUIStandardItemLighting();
         for (int slot = 9; slot < 36; slot++) {
             ItemStack stack = MC.thePlayer.inventory.mainInventory[slot];
             int cell = slot - 9;
             int itemX = x + 3 + (cell % 9) * 18;
             int itemY = y + 18 + (cell / 9) * 18;
-            RenderUtils.drawRoundedRectangle(itemX, itemY, itemX + 17, itemY + 17, 2.5f, 0x553A4657);
+            RenderUtils.drawRoundedRectangle(itemX, itemY, itemX + 17, itemY + 17, 2.5f, 0xFF1A2431);
             if (stack == null) continue;
             MC.getRenderItem().renderItemAndEffectIntoGUI(stack, itemX, itemY);
             MC.getRenderItem().renderItemOverlayIntoGUI(MC.fontRendererObj, stack, itemX, itemY, null);
@@ -271,10 +271,10 @@ final class HudRenderer {
         EntityLivingBase target = KillAura.attackingEntity;
         int width = getTargetsWidth();
         float bottom = y + getTargetsHeight();
-        RenderUtils.drawRoundedRectangle(x, y - 13, x + width, bottom, 5.0f, 0xD910141C);
-        RenderUtils.drawRoundedRectangle(x + 1, y - 12, x + width - 1, y + 1, 4.0f, 0xE51D2633);
+        RenderUtils.drawRoundedRectangle(x, y - 13, x + width, bottom, 5.0f, 0xF0111720);
+        RenderUtils.drawRoundedRectangle(x + 1, y - 12, x + width - 1, y + 1, 4.0f, 0xFF1A2431);
         draw("TARGETS", x + 7, y - 9, 0xFFFFFFFF, true);
-        Gui.drawRect(x + 6, y + 2, x + width - 6, y + 3, 0x553F536B);
+        Gui.drawRect(x + 6, y + 2, x + width - 6, y + 3, 0xFF303B4A);
         if (target != null) {
             String distance = (int) MC.thePlayer.getDistanceToEntity(target) + "m";
             draw(target.getName(), x + 7, y + 7, 0xFFE6EBF2, false);
