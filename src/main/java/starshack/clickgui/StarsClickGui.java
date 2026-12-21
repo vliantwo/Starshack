@@ -650,7 +650,7 @@ public final class StarsClickGui extends ClickGui {
 
             String name = bindingModule == m ? "press a key" : m.getName();
             int nameColor = bindingModule == m ? ACCENT2 : ((m.isEnabled() || sel) ? TEXT : TEXT_DIM);
-            FontRenderer nameFont = StarsFonts.medium(19);
+            FontRenderer nameFont = StarsFonts.sf(19);
             float keyReserve = 0.0F;
             if (m != bindingModule && m.getKeycode() != 0) {
                 keyReserve = StarsFonts.thin(13).stringWidth(keyName(m.getKeycode())) + 18.0F;
@@ -736,7 +736,7 @@ public final class StarsClickGui extends ClickGui {
         float sl = settingsLeft();
         float sr = x + totalWidth();
 
-        FontRenderer head = StarsFonts.medium(17);
+        FontRenderer head = StarsFonts.sf(17);
         textV(head, selectedModule.getName(), sl + 14.0F, y + HEADER_H + 3.0F, 18.0F, TEXT);
         Gui.drawRect((int) sl, (int) (y + HEADER_H + 23.0F), (int) sr, (int) (y + HEADER_H + 24.0F), STROKE);
 
