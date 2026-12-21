@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - visual/modern-gui-hud
+      - design/brand-and-clickgui-refresh
   workflow_dispatch:
 
 concurrency:
