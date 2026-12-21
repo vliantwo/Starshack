@@ -64,16 +64,16 @@ public final class StarsClickGui extends ClickGui {
     // ------------------------------------------------------------------
     // metrics
     // ------------------------------------------------------------------
-    private static final int NAV_W = 56;
+    private static final int NAV_W = 124;
     private static final int MIN_SETTINGS = 178;
     private static final int MIN_HEIGHT = 300;
     private static final int HEADER_H = 38;
     private static final int SEARCH_H = 22;
-    private static final float ROW_H = 29.0F;
+    private static final float ROW_H = 34.0F;
     private static final float PAD = 9.0F;
     private static final float CTRL_W = 84.0F;
-    private static final float RADIUS_WINDOW = 6.0F;
-    private static final float RADIUS_ROW = 5.0F;
+    private static final float RADIUS_WINDOW = 8.0F;
+    private static final float RADIUS_ROW = 7.0F;
     private static final float TAB_BOX = 30.0F;
 
     private static final boolean USE_IMAGE_LOGO = false;
@@ -433,11 +433,9 @@ public final class StarsClickGui extends ClickGui {
 
     private Module.category tabAt(int mx, int my) {
         Module.category[] cats = Module.category.values();
-        float size = tabSize();
-        float cx = x + NAV_W / 2.0F;
         for (int i = 0; i < cats.length; i++) {
-            float l = cx - size / 2.0F, t = tabTop(i);
-            if (inside(mx, my, l, t, size, size)) return cats[i];
+            float top = tabTop(i) - 2.0F;
+            if (inside(mx, my, x + 8.0F, top, NAV_W - 16.0F, tabGap())) return cats[i];
         }
         return null;
     }
@@ -583,23 +581,32 @@ public final class StarsClickGui extends ClickGui {
     private void drawTabs(int mx, int my) {
         Module.category[] cats = Module.category.values();
         float size = tabSize();
-        float cx = x + NAV_W / 2.0F;
-        FontRenderer icons = StarsFonts.icons(size >= 28 ? 34 : 28);
+        float iconX = x + 27.0F;
+        FontRenderer icons = StarsFonts.icons(size >= 28 ? 30 : 26);
+        FontRenderer labels = StarsFonts.sf(15);
 
         for (int i = 0; i < cats.length; i++) {
             Module.category cat = cats[i];
             float top = tabTop(i);
-            float l = cx - size / 2.0F;
+            float hitTop = top - 2.0F;
+            float rowLeft = x + 8.0F;
+            float rowWidth = NAV_W - 16.0F;
             boolean sel = cat == selectedCategory;
-            boolean hov = inside(mx, my, l, top, size, size);
+            boolean hov = inside(mx, my, rowLeft, hitTop, rowWidth, tabGap());
 
             if (sel) {
-                RenderUtils.drawRoundedRectangle(l, top, l + size, top + size, 8.0F, ACCENT_SOFT);
+                RenderUtils.drawRoundedRectangle(rowLeft, top - 1.0F, rowLeft + rowWidth,
+                        top + size + 1.0F, 7.0F, ACCENT_SOFT);
+                RenderUtils.drawRoundedRectangle(rowLeft + 1.0F, top + 5.0F,
+                        rowLeft + 3.5F, top + size - 5.0F, 1.2F, ACCENT);
             } else if (hov) {
-                RenderUtils.drawRoundedRectangle(l, top, l + size, top + size, 8.0F, ROW_HOVER);
+                RenderUtils.drawRoundedRectangle(rowLeft, top - 1.0F, rowLeft + rowWidth,
+                        top + size + 1.0F, 7.0F, ROW_HOVER);
             }
-            int col = sel ? 0xFFFFFFFF : (hov ? TEXT : MUTED);
-            icons.drawCenteredString(tabIcon(cat), cx, top + (size - icons.getHeight()) / 2.0F + 1.0F, col);
+
+            int col = sel ? TEXT : (hov ? TEXT_SOFT : MUTED);
+            icons.drawCenteredString(tabIcon(cat), iconX, top + (size - icons.getHeight()) / 2.0F + 1.0F, col);
+            textV(labels, categoryName(cat), x + 48.0F, top, size, col);
         }
     }
 
