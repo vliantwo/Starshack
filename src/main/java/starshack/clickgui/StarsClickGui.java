@@ -37,25 +37,25 @@ public final class StarsClickGui extends ClickGui {
     // palette
     // ------------------------------------------------------------------
     private static int OVERLAY = 0x4D000000;      // desktop dim behind the frosted window
-    private static int WIN_BG = 0xC4131419;       // window material: 77% -> frosted glass (the world tints it, that is what translucency means)
-    private static int WIN_EDGE = 0x26FFFFFF;     // window hairline
-    private static int SIDEBAR = 0x0FFFFFFF;      // sidebar material
-    private static int CONTENT = 0x06FFFFFF;      // content material
-    private static int HEADER_BG = 0x0AFFFFFF;    // toolbar material
-    private static int FIELD = 0x0FFFFFFF;
-    private static int FIELD_HOV = 0x1AFFFFFF;
-    private static int FIELD_EDGE = 0x1CFFFFFF;
-    private static int ROW_HOVER = 0x16FFFFFF;
-    private static int ROW_SEL = 0x330A84FF;
-    private static int CHIP = 0x1AFFFFFF;
-    private static int SWITCH_OFF = 0x33FFFFFF;
-    private static int TRACK = 0x30FFFFFF;
-    private static int BORDER = 0x26FFFFFF;
-    private static int STROKE = 0x14FFFFFF;
-    private static int STROKE_SOFT = 0x0AFFFFFF;
-    private static int ACCENT = 0xFF0A84FF;
-    private static int ACCENT2 = 0xFF64D2FF;
-    private static int ACCENT_SOFT = 0x400A84FF;
+    private static int WIN_BG = 0xFF111720;       // window material: 77% -> frosted glass (the world tints it, that is what translucency means)
+    private static int WIN_EDGE = 0xFF303B4A;     // window hairline
+    private static int SIDEBAR = 0xFF171E29;      // sidebar material
+    private static int CONTENT = 0xFF111720;      // content material
+    private static int HEADER_BG = 0xFF151D28;    // toolbar material
+    private static int FIELD = 0xFF1A2431;
+    private static int FIELD_HOV = 0xFF243246;
+    private static int FIELD_EDGE = 0xFF303D4D;
+    private static int ROW_HOVER = 0xFF202B39;
+    private static int ROW_SEL = 0xFF243B59;
+    private static int CHIP = 0xFF222D3B;
+    private static int SWITCH_OFF = 0xFF394657;
+    private static int TRACK = 0xFF354253;
+    private static int BORDER = 0xFF303B4A;
+    private static int STROKE = 0xFF293443;
+    private static int STROKE_SOFT = 0xFF202A37;
+    private static int ACCENT = 0xFF4F9CFF;
+    private static int ACCENT2 = 0xFF78B5FF;
+    private static int ACCENT_SOFT = 0x334F9CFF;
     private static int TEXT = 0xFFFFFFFF;
     private static int TEXT_SOFT = 0xFFC7CBD1;
     private static int TEXT_DIM = 0xFF9BA1AA;
@@ -64,19 +64,19 @@ public final class StarsClickGui extends ClickGui {
     // ------------------------------------------------------------------
     // metrics
     // ------------------------------------------------------------------
-    private static final int NAV_W = 52;
+    private static final int NAV_W = 56;
     private static final int MIN_SETTINGS = 178;
     private static final int MIN_HEIGHT = 300;
-    private static final int HEADER_H = 34;
+    private static final int HEADER_H = 38;
     private static final int SEARCH_H = 22;
-    private static final float ROW_H = 26.0F;
+    private static final float ROW_H = 29.0F;
     private static final float PAD = 9.0F;
     private static final float CTRL_W = 84.0F;
-    private static final float RADIUS_WINDOW = 8.0F;
-    private static final float RADIUS_ROW = 7.0F;
+    private static final float RADIUS_WINDOW = 6.0F;
+    private static final float RADIUS_ROW = 5.0F;
     private static final float TAB_BOX = 30.0F;
 
-    private static final boolean USE_IMAGE_LOGO = true;
+    private static final boolean USE_IMAGE_LOGO = false;
     private static final ResourceLocation LOGO_TEXTURE =
             new ResourceLocation("starshack", "textures/gui/logo.png");
     private final Map<Setting, Float> settingHoverProgress = new IdentityHashMap<>();
@@ -142,13 +142,13 @@ public final class StarsClickGui extends ClickGui {
         lastCustomAccent = customAccent;
 
         OVERLAY = 0x4D000000;
-        WIN_BG = 0xC4131419; WIN_EDGE = 0x26FFFFFF; SIDEBAR = 0x0FFFFFFF;
-        CONTENT = 0x06FFFFFF; HEADER_BG = 0x0AFFFFFF; FIELD = 0x0FFFFFFF;
-        FIELD_HOV = 0x1AFFFFFF; FIELD_EDGE = 0x1CFFFFFF; ROW_HOVER = 0x16FFFFFF;
-        ROW_SEL = 0x330A84FF; CHIP = 0x1AFFFFFF; SWITCH_OFF = 0x33FFFFFF;
-        TRACK = 0x30FFFFFF; BORDER = 0x26FFFFFF; STROKE = 0x14FFFFFF;
-        STROKE_SOFT = 0x0AFFFFFF; ACCENT = 0xFF0A84FF; ACCENT2 = 0xFF64D2FF;
-        ACCENT_SOFT = 0x400A84FF; TEXT = 0xFFFFFFFF; TEXT_SOFT = 0xFFC7CBD1;
+        WIN_BG = 0xFF111720; WIN_EDGE = 0xFF303B4A; SIDEBAR = 0xFF171E29;
+        CONTENT = 0xFF111720; HEADER_BG = 0xFF151D28; FIELD = 0xFF1A2431;
+        FIELD_HOV = 0xFF243246; FIELD_EDGE = 0xFF303D4D; ROW_HOVER = 0xFF202B39;
+        ROW_SEL = 0xFF243B59; CHIP = 0xFF222D3B; SWITCH_OFF = 0xFF394657;
+        TRACK = 0xFF354253; BORDER = 0xFF303B4A; STROKE = 0xFF293443;
+        STROKE_SOFT = 0xFF202A37; ACCENT = 0xFF4F9CFF; ACCENT2 = 0xFF78B5FF;
+        ACCENT_SOFT = 0x334F9CFF; TEXT = 0xFFFFFFFF; TEXT_SOFT = 0xFFC7CBD1;
         TEXT_DIM = 0xFF9BA1AA; MUTED = 0xFF8A8F98;
 
         if (theme == 1) {
@@ -490,14 +490,14 @@ public final class StarsClickGui extends ClickGui {
         int right = x + totalWidth();
         int bottom = y + windowHeight;
 
-        // wide, soft macOS-style window shadow
-        for (int i = 8; i >= 1; i--) {
-            float o = i * 1.35F;
-            RenderUtils.drawRoundedRectangle(x - o, y - o + 5.0F, right + o, bottom + o + 5.0F,
-                    RADIUS_WINDOW + o, (0x04 + (8 - i) * 3) << 24);
+        // Restrained shadow: keep the window grounded without the layered glass effect.
+        for (int i = 3; i >= 1; i--) {
+            float o = i * 1.6F;
+            RenderUtils.drawRoundedRectangle(x - o, y - o + 3.0F, right + o, bottom + o + 3.0F,
+                    RADIUS_WINDOW + o, (0x08 + (3 - i) * 5) << 24);
         }
 
-        // frosted body with a 1px highlight edge
+        // Opaque graphite surface with a quiet hairline edge
         RenderUtils.drawRoundedRectangle(x, y, right, bottom, RADIUS_WINDOW, WIN_EDGE);
         RenderUtils.drawRoundedRectangle(x + 1, y + 1, right - 1, bottom - 1,
                 RADIUS_WINDOW - 1.0F, WIN_BG);
@@ -523,7 +523,7 @@ public final class StarsClickGui extends ClickGui {
             StarsFonts.thin(15).drawCenteredString("S", x + 23.0F, badge + 3.0F, ACCENT2);
         }
 
-        FontRenderer titleFont = StarsFonts.thin(20);
+        FontRenderer titleFont = StarsFonts.bold(20);
         String title = categoryName(selectedCategory);
         float titleX = x + 39.0F;
         textV(titleFont, title, titleX, y + 1, HEADER_H - 1.0F, TEXT);
@@ -538,21 +538,32 @@ public final class StarsClickGui extends ClickGui {
     }
 
     /**
-     * logo.png is 1030x1030 but the mark only covers 600x595 anchored at the top left,
-     * so we draw a larger quad and let the transparent padding fall outside the badge.
+     * Compact geometric S mark. Drawing it directly avoids the oversized transparent
+     * padding in the legacy PNG and keeps the brand crisp at every GUI scale.
      */
     private void drawLogo(float centerX, float centerY, float size) {
-        final float TEX = 1030.0F, SRC_X = 6.0F, SRC_Y = 8.0F, SRC_W = 600.0F, SRC_H = 595.0F;
-        // drawModalRectWithCustomSizedTexture maps (u..u+width)/textureWidth, so passing the quad
-        // size as its own texture size maps the whole image; the padding then falls outside the badge.
-        int q = Math.round(size * TEX / Math.max(SRC_W, SRC_H));
-        float ratio = (float) q / TEX;
-        int qx = Math.round(centerX - (SRC_X + SRC_W / 2.0F) * ratio);
-        int qy = Math.round(centerY - (SRC_Y + SRC_H / 2.0F) * ratio);
-        GlStateManager.color(1F, 1F, 1F, 1F);
-        GlStateManager.enableBlend();
-        mc.getTextureManager().bindTexture(LOGO_TEXTURE);
-        drawModalRectWithCustomSizedTexture(qx, qy, 0, 0, q, q, q, q);
+        GL11.glPushMatrix();
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        drawLogoPolygon(centerX, centerY, size, ACCENT,
+                -0.50F, -0.18F, 0.42F, -0.50F, 0.15F, -0.06F, -0.16F, 0.08F);
+        drawLogoPolygon(centerX, centerY, size, 0xFF78B5FF,
+                0.16F, -0.08F, -0.15F, 0.06F, -0.42F, 0.50F, 0.50F, 0.18F);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glPopMatrix();
+    }
+
+    private void drawLogoPolygon(float cx, float cy, float size, int color, float... points) {
+        Color c = new Color(color, true);
+        GL11.glColor4f(c.getRed() / 255.0F, c.getGreen() / 255.0F,
+                c.getBlue() / 255.0F, c.getAlpha() / 255.0F);
+        GL11.glBegin(GL11.GL_POLYGON);
+        for (int i = 0; i < points.length; i += 2) {
+            GL11.glVertex2f(cx + points[i] * size, cy + points[i + 1] * size);
+        }
+        GL11.glEnd();
     }
 
 
@@ -639,7 +650,7 @@ public final class StarsClickGui extends ClickGui {
 
             String name = bindingModule == m ? "press a key" : m.getName();
             int nameColor = bindingModule == m ? ACCENT2 : ((m.isEnabled() || sel) ? TEXT : TEXT_DIM);
-            FontRenderer nameFont = StarsFonts.thin(19);
+            FontRenderer nameFont = StarsFonts.medium(19);
             float keyReserve = 0.0F;
             if (m != bindingModule && m.getKeycode() != 0) {
                 keyReserve = StarsFonts.thin(13).stringWidth(keyName(m.getKeycode())) + 18.0F;
@@ -725,7 +736,7 @@ public final class StarsClickGui extends ClickGui {
         float sl = settingsLeft();
         float sr = x + totalWidth();
 
-        FontRenderer head = StarsFonts.thin(16);
+        FontRenderer head = StarsFonts.medium(17);
         textV(head, selectedModule.getName(), sl + 14.0F, y + HEADER_H + 3.0F, 18.0F, TEXT);
         Gui.drawRect((int) sl, (int) (y + HEADER_H + 23.0F), (int) sr, (int) (y + HEADER_H + 24.0F), STROKE);
 
