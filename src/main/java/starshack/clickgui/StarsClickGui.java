@@ -85,7 +85,6 @@ public final class StarsClickGui extends ClickGui {
     private float categoryFadeAlpha = 1F;
     private float categoryOffsetY = 0F;
 
-    private final Map<Module, Float> moduleHoverProgress = new IdentityHashMap<>();
     private float targetModulePanelWidth = 132F;
     private final Map<ButtonSetting, Float> switchAnimProgress = new IdentityHashMap<>();
 
@@ -95,6 +94,8 @@ public final class StarsClickGui extends ClickGui {
 
     private Module.category selectedCategory = Module.category.combat;
     private Module selectedModule;
+    // The row last activated by the user; independent from settings-panel selection.
+    private Module highlightedModule;
     private Module bindingModule;
     private Setting activeSetting;
     private SliderSetting openCombo;
@@ -613,21 +614,20 @@ public final class StarsClickGui extends ClickGui {
             float rowTop = rowY;
             float rowH = ROW_H - 2.0F;
             boolean hov = inside(mx, my, rowLeft(), rowTop, rowRight() - rowLeft(), rowH);
-            boolean sel = m == selectedModule;
+            boolean sel = m == highlightedModule;
 
-            float cur = lerp(moduleHoverProgress.getOrDefault(m, 0F), hov ? 1F : 0F, 0.3F);
-            moduleHoverProgress.put(m, cur);
-
+            // Keep row states local to this module: selection and hover must never
+            // inherit another module's enabled state or animation progress.
             if (sel) {
                 RenderUtils.drawRoundedRectangle(rowLeft(), rowTop, rowRight(), rowTop + rowH,
-                        RADIUS_ROW, 0x20FFFFFF);
+                        RADIUS_ROW, ROW_SEL);
                 // A narrow accent marker makes the selected module easy to spot without
                 // turning the entire row into a saturated colour block.
                 RenderUtils.drawRoundedRectangle(rowLeft() + 1.0F, rowTop + 5.0F,
                         rowLeft() + 3.5F, rowTop + rowH - 5.0F, 1.2F, ACCENT);
-            } else if (cur > 0.01F) {
+            } else if (hov) {
                 RenderUtils.drawRoundedRectangle(rowLeft(), rowTop, rowRight(), rowTop + rowH,
-                        RADIUS_ROW, withAlpha(ROW_HOVER, cur));
+                        RADIUS_ROW, ROW_HOVER);
             }
 
             float dotX = rowLeft() + 11.0F;
@@ -995,6 +995,7 @@ public final class StarsClickGui extends ClickGui {
             }
             selectedCategory = tab;
             selectedModule = null;
+            highlightedModule = null;
             activeSetting = null;
             openCombo = null;
             return;
@@ -1003,8 +1004,11 @@ public final class StarsClickGui extends ClickGui {
 
         Module mod = moduleAt(mx, my);
         if (mod != null) {
-            if (button == 0 && mod.canBeEnabled()) mod.toggle();
-            else if (button == 1) {
+            if (button == 0) {
+                highlightedModule = mod;
+                if (mod.canBeEnabled()) mod.toggle();
+            } else if (button == 1) {
+                highlightedModule = mod;
                 selectedModule = selectedModule == mod ? null : mod;
                 activeSetting = null;
                 openCombo = null;
@@ -1165,6 +1169,7 @@ public final class StarsClickGui extends ClickGui {
         if (key == Keyboard.KEY_RETURN || key == Keyboard.KEY_RIGHT) {
             if (keyboardIndex >= 0 && keyboardIndex < disp.size()) {
                 Module m = disp.get(keyboardIndex);
+                highlightedModule = m;
                 if (m.canBeEnabled()) m.toggle();
                 selectedModule = m;
             }
@@ -1204,6 +1209,7 @@ public final class StarsClickGui extends ClickGui {
         }
         constrainWindow();
         if (selectedModule != null && !getDisplayModules().contains(selectedModule)) selectedModule = null;
+        if (highlightedModule != null && !getDisplayModules().contains(highlightedModule)) highlightedModule = null;
     }
 
     private void ensureKeyboardIndexVisible() {
