@@ -29,18 +29,18 @@ public final class HudEditor extends GuiScreen {
         drawHandle("NOTIFICATION", NotificationManager.getEditorX(), NotificationManager.getEditorY(),
                 NotificationManager.getEditorWidth(), NotificationManager.getEditorHeight(), Element.NOTIFICATION, mouseX, mouseY);
 
-        starshack.utility.RenderUtils.drawRoundedRectangle(8, 8, 244, 48, 6.0f, 0xD910141C);
+        starshack.utility.RenderUtils.drawRoundedRectangle(8, 8, 244, 48, 6.0f, 0xF0111720);
         StarsFonts.bold(18).drawString("STARSHACK  /  HUD EDITOR", 18, 14, 0xFFFFFFFF, true);
-        StarsFonts.thin(14).drawString("Drag panels to reposition", 18, 32, 0xFF9EADBF, false);
+        StarsFonts.thin(14).drawString("Drag panels to reposition", 18, 32, 0xFF9BAEC4, false);
 
         starshack.utility.RenderUtils.drawRoundedRectangle(width - 184, 8,
-                width - 8, 30, 5.0f, 0xD910141C);
+                width - 8, 30, 5.0f, 0xF0111720);
         StarsFonts.thin(12).drawCenteredString(width + " x " + height + "  /  DRAG TO MOVE",
-                width - 96, 14, 0xFF9EADBF);
+                width - 96, 14, 0xFF9BAEC4);
 
         starshack.utility.RenderUtils.drawRoundedRectangle(width - 108, height - 30,
-                width - 8, height - 8, 5.0f, 0xD910141C);
-        StarsFonts.thin(14).drawCenteredString("ESC  CLOSE", width - 58, height - 23, 0xFFB9C8D8);
+                width - 8, height - 8, 5.0f, 0xF0111720);
+        StarsFonts.thin(14).drawCenteredString("ESC  CLOSE", width - 58, height - 23, 0xFFD5DFEA);
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
@@ -52,8 +52,8 @@ public final class HudEditor extends GuiScreen {
             drawRect(0, y, width, y + 1, 0x12FFFFFF);
         }
         // Stronger center guides make it easier to balance HUD elements on screen.
-        drawRect(width / 2 - 1, 0, width / 2 + 1, height, 0x1C64D2FF);
-        drawRect(0, height / 2 - 1, width, height / 2 + 1, 0x1C64D2FF);
+        drawRect(width / 2 - 1, 0, width / 2 + 1, height, 0x334F9CFF);
+        drawRect(0, height / 2 - 1, width, height / 2 + 1, 0x334F9CFF);
     }
 
     @Override
