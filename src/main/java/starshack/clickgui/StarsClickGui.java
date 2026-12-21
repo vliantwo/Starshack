@@ -550,6 +550,7 @@ public final class StarsClickGui extends ClickGui {
                 -0.50F, -0.18F, 0.42F, -0.50F, 0.15F, -0.06F, -0.16F, 0.08F);
         drawLogoPolygon(centerX, centerY, size, 0xFF78B5FF,
                 0.16F, -0.08F, -0.15F, 0.06F, -0.42F, 0.50F, 0.50F, 0.18F);
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         GL11.glEnable(GL11.GL_TEXTURE_2D);
         GL11.glDisable(GL11.GL_BLEND);
         GL11.glPopMatrix();
