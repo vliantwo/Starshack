@@ -937,7 +937,7 @@ public final class StarsClickGui extends ClickGui {
 
     private void drawSlider(SliderSetting s, float sy, float right, int mx, boolean hov) {
         double range = Math.max(0.00001D, s.getMax() - s.getMin());
-        float pct = (float) ((s.getInput() - s.getMin()) / range);
+        float pct = clamp((float) ((s.getInput() - s.getMin()) / range), 0.0F, 1.0F);
         float cl = ctrlLeft();
         float trackY = sy + 22.0F;
         float knobX = cl + (right - cl) * pct;
@@ -961,14 +961,17 @@ public final class StarsClickGui extends ClickGui {
         float t = sy + (settingHeight(s) - 20.0F) / 2.0F;
         box(cl, t, right, t + 20.0F, 6.0F, hov ? FIELD_HOV : FIELD, openCombo == s ? ACCENT : FIELD_EDGE);
         String[] o = s.getOptions();
-        int idx = (int) clamp((float) s.getInput(), 0, o.length - 1);
         FontRenderer fr = StarsFonts.thin(15);
-        textV(fr, fr.trimStringToWidth(o[idx], (int) (CTRL_W - 26.0F), true), cl + 8.0F, t, 20.0F, TEXT);
+        String selected = o == null || o.length == 0 ? "No options" :
+                fr.trimStringToWidth(o[(int) clamp((float) s.getInput(), 0, o.length - 1)],
+                        (int) (CTRL_W - 26.0F), true);
+        textV(fr, selected, cl + 8.0F, t, 20.0F, o == null || o.length == 0 ? MUTED : TEXT);
         textV(fr, "v", right - 13.0F, t, 20.0F, MUTED);
     }
 
     private void drawComboOptions(SliderSetting s, float sy, int mx, int my) {
         String[] o = s.getOptions();
+        if (o == null || o.length == 0) return;
         float right = ctrlRight(), left = right - CTRL_W;
         float rowH = 16.0F;
         float top = sy + settingHeight(s) - 4.0F, bottom = top + o.length * rowH + 4.0F;
@@ -1102,7 +1105,9 @@ public final class StarsClickGui extends ClickGui {
         if (setting instanceof SliderSetting) {
             SliderSetting s = (SliderSetting) setting;
             if (s.isString) {
-                if (button == 0) openCombo = openCombo == s ? null : s;
+                if (button == 0 && s.getOptions() != null && s.getOptions().length > 0) {
+                    openCombo = openCombo == s ? null : s;
+                }
             } else if (button == 0) {
                 activeSetting = s;
                 updateSlider(s, mx, cl, cw);
