@@ -746,13 +746,15 @@ public final class StarsClickGui extends ClickGui {
 
         float headerTop = y + HEADER_H + 3.0F;
         FontRenderer head = StarsFonts.sf(17);
-        textV(head, selectedModule.getName(), sl + 14.0F, headerTop, 18.0F, TEXT);
         String state = selectedModule.isEnabled() ? "ENABLED" : "DISABLED";
         FontRenderer stateFont = StarsFonts.thin(11);
         float stateWidth = stateFont.stringWidth(state) + 14.0F;
         float stateLeft = sr - 12.0F - stateWidth;
         float stateTop = headerTop + 2.0F;
         int stateColor = selectedModule.isEnabled() ? ACCENT : MUTED;
+        String moduleTitle = head.trimStringToWidth(selectedModule.getName(),
+                (int) Math.max(20.0F, stateLeft - sl - 26.0F), false);
+        textV(head, moduleTitle, sl + 14.0F, headerTop, 18.0F, TEXT);
         RenderUtils.drawRoundedRectangle(stateLeft, stateTop, stateLeft + stateWidth, stateTop + 14.0F,
                 7.0F, selectedModule.isEnabled() ? ACCENT_SOFT : CHIP);
         textV(stateFont, state, stateLeft + 7.0F, stateTop, 14.0F, stateColor);
