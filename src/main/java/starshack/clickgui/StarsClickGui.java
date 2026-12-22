@@ -442,7 +442,7 @@ public final class StarsClickGui extends ClickGui {
 
     private Module moduleAt(int mx, int my) {
         if (!inside(mx, my, x + NAV_W, listTop(), modulePanelW(), listViewport())) return null;
-        float rowY = listTop() + moduleScroll.get(selectedCategory);
+        float rowY = listTop() + moduleScroll.get(selectedCategory) + categoryOffsetY;
         for (Module m : getDisplayModules()) {
             if (inside(mx, my, rowLeft(), rowY, rowRight() - rowLeft(), ROW_H - 2.0F)) return m;
             rowY += ROW_H;
@@ -1037,6 +1037,8 @@ public final class StarsClickGui extends ClickGui {
         if (mod != null) {
             if (button == 0) {
                 highlightedModule = mod;
+                activeSetting = null;
+                openCombo = null;
                 if (mod.canBeEnabled()) mod.toggle();
             } else if (button == 1) {
                 highlightedModule = mod;
