@@ -1055,6 +1055,7 @@ public final class StarsClickGui extends ClickGui {
         float viewportTop = settingsTop();
         float viewportBottom = viewportTop + settingsViewport();
         if (!inside(mx, my, settingsLeft(), viewportTop, x + totalWidth() - settingsLeft(), settingsViewport())) {
+            openCombo = null;
             if (button == 0) activeSetting = null;
             return;
         }
