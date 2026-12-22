@@ -37,11 +37,11 @@ public final class StarsClickGui extends ClickGui {
     // palette
     // ------------------------------------------------------------------
     private static int OVERLAY = 0x4D000000;      // desktop dim behind the frosted window
-    private static int WIN_BG = 0xFF111720;       // window material: 77% -> frosted glass (the world tints it, that is what translucency means)
+    private static int WIN_BG = 0xE6111720;       // window material: 77% -> frosted glass (the world tints it, that is what translucency means)
     private static int WIN_EDGE = 0xFF303B4A;     // window hairline
-    private static int SIDEBAR = 0xFF171E29;      // sidebar material
-    private static int CONTENT = 0xFF111720;      // content material
-    private static int HEADER_BG = 0xFF151D28;    // toolbar material
+    private static int SIDEBAR = 0xE8171E29;      // sidebar material
+    private static int CONTENT = 0xD9111720;      // content material
+    private static int HEADER_BG = 0xE6151D28;    // toolbar material
     private static int FIELD = 0xFF1A2431;
     private static int FIELD_HOV = 0xFF243246;
     private static int FIELD_EDGE = 0xFF303D4D;
@@ -142,8 +142,8 @@ public final class StarsClickGui extends ClickGui {
         lastCustomAccent = customAccent;
 
         OVERLAY = 0x4D000000;
-        WIN_BG = 0xFF111720; WIN_EDGE = 0xFF303B4A; SIDEBAR = 0xFF171E29;
-        CONTENT = 0xFF111720; HEADER_BG = 0xFF151D28; FIELD = 0xFF1A2431;
+        WIN_BG = 0xE6111720; WIN_EDGE = 0xFF303B4A; SIDEBAR = 0xE8171E29;
+        CONTENT = 0xD9111720; HEADER_BG = 0xE6151D28; FIELD = 0xFF1A2431;
         FIELD_HOV = 0xFF243246; FIELD_EDGE = 0xFF303D4D; ROW_HOVER = 0xFF202B39;
         ROW_SEL = 0xFF243B59; CHIP = 0xFF222D3B; SWITCH_OFF = 0xFF394657;
         TRACK = 0xFF354253; BORDER = 0xFF303B4A; STROKE = 0xFF293443;
@@ -702,9 +702,11 @@ public final class StarsClickGui extends ClickGui {
         String text = searchQuery.isEmpty() ? "Search" : searchQuery;
         int col = searchQuery.isEmpty() ? MUTED : TEXT;
         FontRenderer fr = StarsFonts.thin(15);
-        textV(fr, text, searchLeft() + 21.0F, top, SEARCH_H, col);
+        String visibleText = fr.trimStringToWidth(text,
+                (int) Math.max(12.0F, searchRight() - searchLeft() - 30.0F), true);
+        textV(fr, visibleText, searchLeft() + 21.0F, top, SEARCH_H, col);
         if (searching && caretVisible()) {
-            float cx = searchLeft() + 21.0F + fr.stringWidth(text) + 1.0F;
+            float cx = searchLeft() + 21.0F + fr.stringWidth(visibleText) + 1.0F;
             Gui.drawRect((int) cx, (int) (top + 6.0F), (int) cx + 1, (int) (top + SEARCH_H - 6.0F), ACCENT);
         }
     }
