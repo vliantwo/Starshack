@@ -37,7 +37,7 @@ public final class StarsClickGui extends ClickGui {
     // palette
     // ------------------------------------------------------------------
     private static int OVERLAY = 0x4D000000;      // desktop dim behind the frosted window
-    private static int WIN_BG = 0xE6111720;       // window material: 77% -> frosted glass (the world tints it, that is what translucency means)
+    private static int WIN_BG = 0xE6111720;       // 90% opaque window material: subtle world tint without sacrificing text contrast
     private static int WIN_EDGE = 0xFF303B4A;     // window hairline
     private static int SIDEBAR = 0xE8171E29;      // sidebar material
     private static int CONTENT = 0xD9111720;      // content material
