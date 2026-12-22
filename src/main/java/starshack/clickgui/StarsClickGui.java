@@ -744,8 +744,18 @@ public final class StarsClickGui extends ClickGui {
         float sl = settingsLeft();
         float sr = x + totalWidth();
 
+        float headerTop = y + HEADER_H + 3.0F;
         FontRenderer head = StarsFonts.sf(17);
-        textV(head, selectedModule.getName(), sl + 14.0F, y + HEADER_H + 3.0F, 18.0F, TEXT);
+        textV(head, selectedModule.getName(), sl + 14.0F, headerTop, 18.0F, TEXT);
+        String state = selectedModule.isEnabled() ? "ENABLED" : "DISABLED";
+        FontRenderer stateFont = StarsFonts.thin(11);
+        float stateWidth = stateFont.stringWidth(state) + 14.0F;
+        float stateLeft = sr - 12.0F - stateWidth;
+        float stateTop = headerTop + 2.0F;
+        int stateColor = selectedModule.isEnabled() ? ACCENT : MUTED;
+        RenderUtils.drawRoundedRectangle(stateLeft, stateTop, stateLeft + stateWidth, stateTop + 14.0F,
+                7.0F, selectedModule.isEnabled() ? ACCENT_SOFT : CHIP);
+        textV(stateFont, state, stateLeft + 7.0F, stateTop, 14.0F, stateColor);
         Gui.drawRect((int) sl, (int) (y + HEADER_H + 23.0F), (int) sr, (int) (y + HEADER_H + 24.0F), STROKE);
 
         float scroll = clampSettingScroll(settings, settingScroll.getOrDefault(selectedModule, 0.0F));
@@ -1042,13 +1052,19 @@ public final class StarsClickGui extends ClickGui {
     private void clickSettingAt(int mx, int my, int button) {
         List<Setting> settings = visibleSettings(selectedModule);
         float scroll = settingScroll.getOrDefault(selectedModule, 0.0F);
+        float viewportTop = settingsTop();
+        float viewportBottom = viewportTop + settingsViewport();
+        if (!inside(mx, my, settingsLeft(), viewportTop, x + totalWidth() - settingsLeft(), settingsViewport())) {
+            if (button == 0) activeSetting = null;
+            return;
+        }
         if (openCombo != null) {
-            float comboY = settingScreenY(settings, openCombo, scroll);
+            float comboY = settingScreenY(settings, openCombo, scroll) + categoryOffsetY;
             float right = ctrlRight(), left = right - CTRL_W;
             String[] o = openCombo.getOptions();
-            float top = comboY + settingHeight(openCombo) - 4.0F + 2.0F;
+            float top = comboY + settingHeight(openCombo) - 2.0F;
             for (int i = 0; i < o.length; i++) {
-                if (inside(mx, my, left, top + i * 15.0F, CTRL_W, 15.0F)) {
+                if (inside(mx, my, left, top + i * 16.0F, CTRL_W, 16.0F)) {
                     openCombo.setValueWithEvent(i);
                     openCombo = null;
                     return;
@@ -1056,10 +1072,11 @@ public final class StarsClickGui extends ClickGui {
             }
             openCombo = null;
         }
-        float sy = settingsTop() + scroll;
+        float sy = settingsTop() + scroll + categoryOffsetY;
         for (Setting s : settings) {
             float rowH = settingHeight(s);
-            if (inside(mx, my, settingsLeft(), sy, x + totalWidth() - settingsLeft(), rowH)) {
+            if (sy + rowH > viewportTop && sy < viewportBottom
+                    && inside(mx, my, settingsLeft(), sy, x + totalWidth() - settingsLeft(), rowH)) {
                 handleSettingClick(s, mx, sy, button);
                 return;
             }
