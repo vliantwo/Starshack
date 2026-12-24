@@ -23,8 +23,7 @@ import starshack.utility.IMinecraftInstance;
 import starshack.utility.Utils;
 
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 
@@ -92,7 +91,8 @@ public class ProfileManager implements IMinecraftInstance {
             }
         }
         jsonObject.add("modules", jsonArray);
-        try (FileWriter fileWriter = new FileWriter(new File(directory, profile.getName() + ".json"))) {
+        try (java.io.BufferedWriter fileWriter = Files.newBufferedWriter(
+                new File(directory, profile.getName() + ".json").toPath(), StandardCharsets.UTF_8)) {
             Gson gson = new GsonBuilder().setPrettyPrinting().create();
             gson.toJson(jsonObject, fileWriter);
         } catch (Exception e) {
@@ -200,7 +200,7 @@ public class ProfileManager implements IMinecraftInstance {
                 continue;
             }
             foundProfile = true;
-            try (FileReader fileReader = new FileReader(file)) {
+            try (java.io.BufferedReader fileReader = openProfileReader(file)) {
                 JsonParser jsonParser = new JsonParser();
                 JsonObject profileJson = jsonParser.parse(fileReader).getAsJsonObject();
                 if (profileJson == null) {
@@ -543,7 +543,7 @@ public class ProfileManager implements IMinecraftInstance {
         }
 
         for (File file : profileFiles) {
-            try (FileReader fileReader = new FileReader(file)) {
+            try (java.io.BufferedReader fileReader = openProfileReader(file)) {
                 JsonParser jsonParser = new JsonParser();
                 JsonObject profileJson = jsonParser.parse(fileReader).getAsJsonObject();
                 String profileName = file.getName().replace(".json", "");
@@ -589,6 +589,24 @@ public class ProfileManager implements IMinecraftInstance {
             }
         }
         return profileFiles;
+    }
+
+    /**
+     * 配置统一以 UTF-8 读写；历史版本用平台默认编码（如 GBK）保存，
+     * UTF-8 解码失败时回退平台默认编码，避免旧配置乱码。
+     */
+    private static java.io.BufferedReader openProfileReader(File file) throws java.io.IOException {
+        byte[] bytes = Files.readAllBytes(file.toPath());
+        try {
+            String utf8 = new String(bytes, StandardCharsets.UTF_8);
+            // 简单校验：合法 JSON 必以 { 开头且无替换字符，否则按平台编码重读
+            String trimmed = utf8.trim();
+            if (trimmed.startsWith("{") && !utf8.contains("\uFFFD")) {
+                return new java.io.BufferedReader(new java.io.StringReader(utf8));
+            }
+        } catch (Exception ignored) {
+        }
+        return new java.io.BufferedReader(new java.io.StringReader(new String(bytes)));
     }
 
     public Profile getProfile(String name) {

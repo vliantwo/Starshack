@@ -384,15 +384,8 @@ public class SocketBridge {
             System.out.println("[SocketBridge] Module not found: " + name);
             return;
         }
-        // 优先 setEnabled(boolean)
-        try {
-            Method mm = m.getClass().getMethod("setEnabled", boolean.class);
-            mm.invoke(m, enabled);
-            applyResult(name, enabled);
-            return;
-        } catch (Throwable ignored) {
-        }
-        // 回退 enable() / disable()
+        // 只走完整生命周期 enable()/disable()：它们内部会调用 onEnable/onDisable 并注册/反注册事件总线。
+        // 反射 setEnabled(boolean) 只改标志位，会让模块显示为已启用但功能未激活，因此不再作为首选路径。
         try {
             Method mm = m.getClass().getMethod(enabled ? "enable" : "disable");
             mm.invoke(m);
